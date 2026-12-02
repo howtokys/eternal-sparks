@@ -1,11 +1,13 @@
 extends Area2D
 class_name Bullet
 
+signal launch_cleared
+
 @export var speed : int = 400
 @export var damage: int = 1
 @export var hostile := false
 var bounces_left := 0
-var sweep_walls := false
+var ricochets := false
 var target_position: Vector2
 var despawn_time: float = 2.0
 var element: String = ""
@@ -16,6 +18,7 @@ var _hit_claimed: bool = false
 var _hit_targets: Dictionary[int, bool] = {}
 var _visual_age := 0.0
 var _last_step := 0.0
+var _launch_origin := Vector2.INF
 const WEAPON_SPARK := preload("res://scripts/weapon_spark.gd")
 const DEFAULT_PROJECTILE_TEXTURE: Texture2D = preload("res://sprites/Bullet.png")
 const STAFF_BOLT_MATERIAL := preload("res://sprites/projectiles/staff_bolt_material.tres")
@@ -58,8 +61,14 @@ var data: WeaponData:
 			sprite.offset.x = 5.0 - float(projectile_texture.get_width()) / sprite.hframes * 0.5
 		sprite.scale = value.projectile_scale
 
+func prepare_launch(origin: Vector2) -> void:
+	_launch_origin = origin
+	hide()
+	monitoring = false
+	monitorable = false
+
 func _ready() -> void:
-	sweep_walls = bounces_left > 0
+	ricochets = bounces_left > 0
 	set_process($Sprite2D.hframes > 1)
 	if hostile:
 		collision_layer = 8
@@ -73,22 +82,53 @@ func _process(delta: float) -> void:
 	sprite.frame = int(_visual_age / BOLT_FRAME_TIME) % sprite.hframes
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
+	if _launch_origin.is_finite():
+		var obstruction := _find_wall(_launch_origin, global_position)
+		_launch_origin = Vector2.INF
+		if not obstruction.is_empty():
+			_spawn_impact_burst(obstruction.position)
+			queue_free()
+			return
+		reset_physics_interpolation()
+		monitoring = true
+		monitorable = true
+		show()
+		launch_cleared.emit()
+		# Give hurtboxes a physics step to register targets already overlapping the muzzle.
+		return
+
 	var step := target_position * speed * delta
 	_last_step = step.length()
-	if sweep_walls and not step.is_zero_approx():
-		var ray := PhysicsRayQueryParameters2D.create(global_position, global_position + step, 2)
-		var hit := get_world_2d().direct_space_state.intersect_ray(ray)
-		if not hit.is_empty() and _is_wall(hit.collider) and not Vector2(hit.normal).is_zero_approx():
-			if bounces_left == 0:
-				_spawn_impact_burst(hit.position)
-				queue_free()
-				return
-			target_position = target_position.bounce(hit.normal)
-			rotation = target_position.angle()
-			global_position = hit.position + target_position * 2
-			bounces_left -= 1
-			return
-	position += step
+	var hit := _find_wall(global_position, global_position + step)
+	if hit.is_empty():
+		global_position += step
+		return
+	if bounces_left <= 0 or Vector2(hit.normal).is_zero_approx():
+		_spawn_impact_burst(hit.position)
+		queue_free()
+		return
+	target_position = target_position.bounce(hit.normal)
+	global_rotation = target_position.angle()
+	global_position = hit.position + Vector2(hit.normal) * 0.05
+	bounces_left -= 1
+
+func _find_wall(from: Vector2, to: Vector2) -> Dictionary:
+	if from.is_equal_approx(to):
+		return {}
+	var query := PhysicsRayQueryParameters2D.create(from, to, 2)
+	query.hit_from_inside = true
+	var space := get_world_2d().direct_space_state
+	var excluded: Array[RID] = []
+	while true:
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or _is_wall(hit.collider):
+			return hit
+		# Crates and enemies also use layer 2. Their hurtboxes still own damage.
+		excluded.append(hit.rid)
+		query.exclude = excluded
+	return {}
 
 func _is_wall(body: Node) -> bool:
 	return body is TileMapLayer or (body is StaticBody2D and not body.is_in_group("crate"))
@@ -116,7 +156,7 @@ func _on_body_entered(body: Node2D) -> void:
 			queue_free()
 		return
 	# Targets accept damage through their hurtboxes. The sweep handles wall ricochets.
-	if body is DungeonPlayer or body.is_in_group("crate") or body.is_in_group("enemy") or (sweep_walls and _is_wall(body)):
+	if body is DungeonPlayer or body.is_in_group("crate") or body.is_in_group("enemy") or (ricochets and _is_wall(body)):
 		return
 	claim_target_hit(body)
 
@@ -160,12 +200,14 @@ func _spawn_impact_burst(at: Vector2, body: Node2D = null) -> void:
 		var hit := get_world_2d().direct_space_state.intersect_ray(query)
 		if hit.get("collider") == body:
 			at = hit.position - target_position
-	room.add_child(spark)
-	spark.global_position = at
+	spark.position = at
 	spark.rotation = target_position.angle()
+	if room is Node2D:
+		spark.position = room.to_local(at)
+		spark.rotation -= room.global_rotation
+	room.add_child(spark)
 	spark.reset_physics_interpolation()
-	spark.play_spark(_data.id if _data else "", true, 0.025 if rifle_shot else 0.045)
-	spark.animation.finished.connect(spark.queue_free)
+	spark.play_projectile_impact(_data.id if _data else "", 0.022 if rifle_shot else 0.03)
 
 func _impact_color() -> Color:
 	match element:
