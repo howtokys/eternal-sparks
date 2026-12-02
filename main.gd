@@ -421,5 +421,6 @@ func spawn_enemies_in_room(room: Node2D) -> void:
 	
 	for i in count:
 		var enemy = enemy_scene.instantiate()
+		enemy.position = room.to_local(markers[i].global_position)
 		room.add_child(enemy)
-		enemy.global_position = markers[i].global_position
+		enemy.reset_physics_interpolation()
