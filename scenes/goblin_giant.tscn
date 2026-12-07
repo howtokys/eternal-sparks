@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/boss.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://sprites/enemies/goblin_giant_frames.tres" id="3"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(25, 13)
+
+[sub_resource type="RectangleShape2D" id="Hurt"]
+size = Vector2(33, 39)
+
+[node name="GoblinGiant" groups=["boss"] instance=ExtResource("1")]
+script = ExtResource("2")
+boss_name = "Goblin Giant"
+moves = Array[int]([3, 4, 5])
+warning_color = Color(0.95, 0.46, 0.34, 1)
+move_speed = 31.0
+sight_range = 240.0
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+position = Vector2(0, -13)
+sprite_frames = ExtResource("3")
+
+[node name="BodyCollisionShape" parent="." index="1"]
+shape = SubResource("Body")
+
+[node name="CollisionShape2D" parent="HurtBox" index="0"]
+position = Vector2(0, -12)
+shape = SubResource("Hurt")
+
+[node name="HealthComponent" parent="." index="4"]
+max_health = 36

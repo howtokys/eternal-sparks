@@ -6,6 +6,7 @@ signal launch_cleared
 @export var speed : int = 400
 @export var damage: int = 1
 @export var hostile := false
+var player_hit_group: Dictionary[StringName, bool] = {}
 var bounces_left := 0
 var ricochets := false
 var target_position: Vector2
@@ -145,7 +146,10 @@ func reflect_projectile() -> bool:
 
 func _damage_player(player: DungeonPlayer) -> void:
 	if hostile and not is_queued_for_deletion() and is_instance_valid(player):
-		player.take_damage(damage)
+		if not player_hit_group.get(&"hit", false):
+			if not player_hit_group.is_empty():
+				player_hit_group[&"hit"] = true
+			player.take_damage(damage)
 		queue_free()
 
 func _on_body_entered(body: Node2D) -> void:

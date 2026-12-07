@@ -148,9 +148,10 @@ func _on_died() -> void:
 	hurt_box.set_deferred("collision_layer", 0)
 	if not room_path.is_empty():
 		GlobalData.record_enemy_defeat(room_path, spawn_path)
-	GlobalData.drop_money(global_position, 1.0)
-	GlobalData.drop_mana(global_position, 1.0)
-	GlobalData.enemy_defeated.emit()
+	if not get_tree().current_scene.is_in_group("practice_room"):
+		GlobalData.drop_money(global_position, 1.0)
+		GlobalData.drop_mana(global_position, 1.0)
+		GlobalData.enemy_defeated.emit()
 
 	sprite.play(&"death")
 	await sprite.animation_finished
