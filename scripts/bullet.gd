@@ -131,7 +131,7 @@ func _find_wall(from: Vector2, to: Vector2) -> Dictionary:
 	return {}
 
 func _is_wall(body: Node) -> bool:
-	return body is TileMapLayer or (body is StaticBody2D and not body.is_in_group("crate"))
+	return body is TileMapLayer or (body is StaticBody2D and (hostile or not body.is_in_group("crate")))
 
 func reflect_projectile() -> bool:
 	if not hostile or (data != null and (data.fire_mode == WeaponData.FireMode.BEAM or data.id == "laser_gun")):

@@ -11,6 +11,7 @@ extends Node2D
 @export var wall_horizontal: PackedScene
 @export var wall_vertical: PackedScene
 @export var enemy_scene: PackedScene
+@export var additional_enemy_scenes: Array[PackedScene]
 @export var room_count: int = 5
 
 
@@ -417,10 +418,14 @@ func spawn_enemies_in_room(room: Node2D) -> void:
 		return
 	
 	markers.shuffle()
-	var count = randi_range(5, mini(8, markers.size()))
+	var maximum := mini(8, markers.size())
+	var count := randi_range(mini(5, maximum), maximum)
+	var roster: Array[PackedScene] = [enemy_scene]
+	roster.append_array(additional_enemy_scenes)
+	roster.shuffle()
 	
 	for i in count:
-		var enemy = enemy_scene.instantiate()
+		var enemy := roster[i % roster.size()].instantiate() as Node2D
 		enemy.position = room.to_local(markers[i].global_position)
 		room.add_child(enemy)
 		enemy.reset_physics_interpolation()
