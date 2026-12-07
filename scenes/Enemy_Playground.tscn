@@ -90,9 +90,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -135.0
+offset_left = -177.0
 offset_top = -41.0
-offset_right = 135.0
+offset_right = 177.0
 offset_bottom = -9.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -100,6 +100,12 @@ theme = SubResource("PlaygroundTheme")
 
 [node name="Options" type="HBoxContainer" parent="LevelUI/EncounterPanel"]
 layout_mode = 2
+
+[node name="CharacterPicker" type="OptionButton" parent="LevelUI/EncounterPanel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+tooltip_text = "Player character"
 
 [node name="Roster" type="OptionButton" parent="LevelUI/EncounterPanel/Options"]
 unique_name_in_owner = true

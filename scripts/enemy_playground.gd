@@ -2,6 +2,11 @@ extends Node2D
 
 const PICKUP := preload("res://scenes/pickup.tscn")
 const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
+const CHARACTERS := {
+	"Knight 0": preload("res://sprites/player/knight_0_frames.tres"),
+	"Knight 1": preload("res://sprites/player/knight_1_frames.tres"),
+	"Knight 31": preload("res://sprites/player/knight_31_frames.tres"),
+}
 const ENCOUNTERS := {
 	"All lower enemies": [
 		preload("res://scenes/enemy.tscn"), preload("res://scenes/boar.tscn"),
@@ -20,6 +25,7 @@ const ENCOUNTERS := {
 
 @onready var player: DungeonPlayer = $Player
 @onready var roster: OptionButton = %Roster
+@onready var character_picker: OptionButton = %CharacterPicker
 @onready var boss_name: Label = %BossName
 @onready var boss_health: ProgressBar = %BossHealth
 @onready var combatants: Node2D = $Combatants
@@ -28,6 +34,10 @@ func _ready() -> void:
 	for name in ENCOUNTERS:
 		roster.add_item(name)
 	roster.select(0)
+	for name in CHARACTERS:
+		character_picker.add_item(name)
+	character_picker.select(0)
+	character_picker.item_selected.connect(_select_character)
 	%Start.pressed.connect(start_encounter)
 	%Refill.pressed.connect(refill)
 	%Refill.focus_mode = Control.FOCUS_NONE
@@ -39,6 +49,10 @@ func _ready() -> void:
 			item.data = ItemData.from_weapon(weapons[column])
 			item.position = Vector2(56 + 42 * column, 42 + 28 * tier)
 			add_child(item)
+
+func _select_character(index: int) -> void:
+	var frames: SpriteFrames = CHARACTERS[character_picker.get_item_text(index)]
+	player.get_node("AnimatedSprite2D").set_character_frames(frames)
 
 func refill() -> void:
 	var health := player.health_component
