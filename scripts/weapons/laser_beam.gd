@@ -70,8 +70,8 @@ func trace(origin: Vector2, muzzle: Vector2, direction: Vector2, weapon: WeaponD
 		return
 	if target.is_in_group("crate"):
 		target.break_from_impact()
-	elif target.is_in_group("enemy"):
-		target.take_damage(weapon.damage)
+	elif target is DungeonEnemy and target.is_in_group("enemy"):
+		target.receive_weapon_hit(weapon.damage, "beam", global_position)
 
 func _draw() -> void:
 	if endpoint != Vector2.ZERO:

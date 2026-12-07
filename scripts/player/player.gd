@@ -12,6 +12,8 @@ const MINIMUM_SHIELD := 1
 const MINIMUM_MANA := 50
 const LEGACY_BASE_MANA := 200.0
 const MANA_REGEN_DELAY := 0.75
+const CLOSE_STRIKE_COOLDOWN := 0.55
+const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 
 const SPEED = 175.0
 const PICKUP = preload("uid://ddfou1e6ljx0n")
@@ -45,6 +47,8 @@ var mana_regen_delay: float = 0.0
 var weapon_slots: Array[WeaponData] = []
 var active_weapon_slot: int = 0
 var weapon_switch_lockout: float = 0.0
+var close_strike_cooldown := 0.0
+var close_strike_aim := Vector2.INF
 
 var base_max_health: int
 var base_max_shield: int
@@ -202,7 +206,7 @@ func _process(delta: float) -> void:
 	tick_run_buffs(delta)
 	if weapon_switch_lockout > 0.0:
 		weapon_switch_lockout = maxf(weapon_switch_lockout - delta, 0.0)
-	gun.trigger_held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	gun.trigger_held = weapon_switch_lockout <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 	var regen_time := maxf(delta - mana_regen_delay, 0.0)
 	mana_regen_delay = maxf(mana_regen_delay - delta, 0.0)
@@ -216,8 +220,10 @@ func _process(delta: float) -> void:
 
 # speed buf movement 
 func _physics_process(_delta: float) -> void:
+	close_strike_cooldown = move_toward(close_strike_cooldown, 0.0, _delta)
 	var status = get_node_or_null("StatusEffectComponent")
 	if status and status.has_effect(&"freeze"):
+		close_strike_aim = Vector2.INF
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
@@ -237,6 +243,47 @@ func _physics_process(_delta: float) -> void:
 	var final_speed = SPEED * buff_manager.get_speed_multiplier() * temp_speed_multiplier
 	velocity = input_direction * final_speed
 	move_and_slide()
+	if close_strike_aim.is_finite():
+		_close_strike(close_strike_aim)
+		close_strike_aim = Vector2.INF
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if close_strike_cooldown <= 0.0:
+			close_strike_aim = get_canvas_transform().affine_inverse() * event.position
+		get_viewport().set_input_as_handled()
+
+func enemy_at_muzzle(direction: Vector2) -> bool:
+	var center: Vector2 = $CollisionShape2D.global_position
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as DungeonEnemy
+		if enemy != null and enemy.presses_player_body($CollisionShape2D):
+			if center.direction_to(enemy.global_position).dot(direction) >= -0.15:
+				return true
+	return false
+
+func _close_strike(aim: Vector2) -> void:
+	if close_strike_cooldown > 0.0 or health_component.current_health <= 0:
+		return
+	var center: Vector2 = $CollisionShape2D.global_position
+	var direction := center.direction_to(aim)
+	if direction.is_zero_approx():
+		direction = gun.global_transform.x.normalized()
+	close_strike_cooldown = CLOSE_STRIKE_COOLDOWN
+	var burst_recovery := gun.data.burst_cooldown if gun.burst_shots_left > 0 else gun.burst_cooldown_remaining
+	gun.cancel_attack()
+	gun.burst_cooldown_remaining = burst_recovery
+	gun.trigger_held = false
+	weapon_switch_lockout = maxf(weapon_switch_lockout, 0.20)
+	Audio.play_sfx(preload("res://sounds/weapons/swing_katana.wav"), -8.0)
+	ATTACK_SWEEP.spawn(get_tree().current_scene, center, direction, &"slash", Color("#e5e1c9"), 25.0, 1.5)
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as DungeonEnemy
+		if enemy == null:
+			continue
+		var offset := enemy.global_position - center
+		if offset.length_squared() <= 26.0 * 26.0 and offset.normalized().dot(direction) >= -0.10 and enemy.has_clear_path(center):
+			enemy.receive_weapon_hit(2, "", center, 95.0)
 
 
 func _input(event: InputEvent) -> void:

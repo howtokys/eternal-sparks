@@ -6,12 +6,13 @@
 [ext_resource type="AudioStream" uid="uid://bgrppi67qob6t" path="res://sounds/weapons/fire_shotgun.wav" id="4_fire_sound"]
 
 [resource]
+knockback = 14.0
 script = ExtResource("1_weapon_data")
 id = "shotgun"
 display_name = "Shotgun"
 recoil_px = 6.0
 fire_sound = ExtResource("4_fire_sound")
-mana_cost = 6.0
+mana_cost = 5.0
 projectile_speed = 420
 projectile_lifetime = 0.32
 pellet_count = 5

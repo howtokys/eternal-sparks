@@ -12,7 +12,8 @@ const BLIGHT_RADIUS := 22.0
 
 @export var boss_name := "Boss"
 @export var moves: Array[Move]
-@export var warning_color := Color("#f2b570")
+@export var held_weapon: Texture2D
+@export var weapon_grip := Vector2(10.0, -8.0)
 
 var stage := Stage.SPAWN
 var attack: Move
@@ -24,10 +25,48 @@ var mark := Vector2.ZERO
 var hit_player := false
 var hazard_tick := 0.0
 var sprite_home: Vector2
+var weapon_sprite: Sprite2D
 
 func _ready() -> void:
 	super._ready()
 	sprite_home = sprite.position
+	if held_weapon != null:
+		weapon_sprite = Sprite2D.new()
+		weapon_sprite.texture = held_weapon
+		weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		weapon_sprite.offset.x = held_weapon.get_width() * 0.33
+		add_child(weapon_sprite)
+		_update_held_weapon()
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(weapon_sprite) and not defeated:
+		_update_held_weapon()
+
+func _update_held_weapon() -> void:
+	var side := -1.0 if sprite.flip_h else 1.0
+	var pitch := -0.26
+	var grip := weapon_grip
+	weapon_sprite.modulate.a = 1.0 - smoothstep(0.0, 0.28, left) if stage == Stage.SPAWN else 1.0
+	match stage:
+		Stage.WINDUP:
+			var lift := smoothstep(0.0, 0.7, 1.0 - left / WINDUP[attack])
+			pitch = lerpf(pitch, -1.83 if attack in [Move.STOMP, Move.LEAP, Move.QUAKE] else -1.25, lift)
+			grip += Vector2(-3.0, -8.0) * lift
+		Stage.ACTIVE:
+			pitch = -1.30 if attack == Move.LEAP else -0.10
+			grip.x += 5.0
+		Stage.RECOVERY:
+			var progress := 0.74 - left
+			if progress < 0.22:
+				var follow := smoothstep(0.0, 0.14, progress)
+				pitch = lerpf(-1.22, 0.82, follow)
+				grip += Vector2(8.0, 5.0) * follow
+			else:
+				pitch = lerpf(0.82, pitch, smoothstep(0.22, 0.58, progress))
+				grip += Vector2(8.0, 5.0) * (1.0 - smoothstep(0.22, 0.58, progress))
+	weapon_sprite.position = Vector2(grip.x * side, grip.y + sprite.position.y - sprite_home.y)
+	weapon_sprite.rotation = pitch if side > 0.0 else PI - pitch
+	weapon_sprite.flip_v = side < 0.0
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
@@ -41,6 +80,7 @@ func _physics_process(delta: float) -> void:
 	elif attack == Move.LEAP and (left <= 0.0 or get_slide_collision_count() > 0):
 		if global_position.distance_squared_to(mark) <= 16.0:
 			_hit_circle(mark, 32.0, 2)
+			attack_effect(mark, direction, &"ring", warning_color, 32.0)
 		_recover()
 
 func _update_behavior(delta: float) -> void:
@@ -93,6 +133,7 @@ func _execute() -> void:
 	animate(&"attack")
 	match attack:
 		Move.CHARGE:
+			attack_effect(global_position, direction, &"rush", warning_color, 38.0)
 			hit_player = false
 			left = 0.46
 			stage = Stage.ACTIVE
@@ -104,26 +145,44 @@ func _execute() -> void:
 			stage = Stage.ACTIVE
 			return
 		Move.BLIGHT:
+			attack_effect(mark, direction, &"ring", warning_color, BLIGHT_RADIUS)
 			left = 1.8
 			hazard_tick = 0.0
 			stage = Stage.ACTIVE
 			return
 		Move.SWEEP:
+			attack_effect(origin, direction, &"slash", warning_color, 53.0, 1.1)
 			_hit_sector(53.0, 1.1, 2)
 		Move.CLAW:
+			attack_effect(origin, direction, &"slash", warning_color, 46.0, 0.88)
 			_hit_sector(46.0, 0.88, 2)
 		Move.STOMP:
+			attack_effect(origin, direction, &"ring", warning_color, 59.0)
 			_hit_circle(origin, 59.0, 2)
 		Move.QUAKE:
+			attack_effect(origin, direction, &"quake", warning_color, 136.0)
 			if is_instance_valid(player):
 				var offset := target_position() - origin
 				if offset.dot(direction) >= 0.0 and offset.dot(direction) <= 136.0 and absf(offset.cross(direction)) <= 17.0:
 					_hit_circle(target_position(), 1.0, 2)
 		Move.VOLLEY:
+			attack_effect(global_position + direction * 20.0, direction, &"flash", warning_color, 20.0)
 			_fire_spread(5, 0.16, 265, Color("#ffd482"))
 		Move.SPIT:
+			attack_effect(global_position + direction * 20.0, direction, &"flash", warning_color, 16.0)
 			_fire_spread(3, 0.26, 190, Color("#a1ed77"))
 	_recover()
+
+func weapon_damage_multiplier(element: String) -> float:
+	if stage == Stage.RECOVERY:
+		return 1.35
+	if moves.has(Move.SWEEP) and element not in ["beam", "storm"]:
+		return 0.72
+	if moves.has(Move.STOMP) and element == "frost":
+		return 1.40
+	if moves.has(Move.CLAW) and element == "burn":
+		return 1.40
+	return 1.0
 
 func _run_attack(delta: float) -> void:
 	match attack:
@@ -185,6 +244,8 @@ func _fire_spread(count: int, spread_step: float, shot_speed: int, tint: Color) 
 
 func _on_died() -> void:
 	sprite.position = sprite_home
+	if is_instance_valid(weapon_sprite):
+		weapon_sprite.hide()
 	queue_redraw()
 	super._on_died()
 
@@ -192,13 +253,12 @@ func _draw() -> void:
 	if defeated:
 		return
 	if stage == Stage.ACTIVE and attack == Move.BLIGHT:
-		draw_circle(to_local(mark), BLIGHT_RADIUS, Color(0.31, 0.66, 0.36, 0.32))
+		draw_circle(to_local(mark), BLIGHT_RADIUS, Color(warning_color, 0.28))
 		draw_arc(to_local(mark), BLIGHT_RADIUS, 0, TAU, 24, warning_color, 1.5)
 		return
 	if stage != Stage.WINDUP:
 		return
-	var color := warning_color
-	color.a = lerpf(0.45, 1.0, 1.0 - left / WINDUP[attack])
+	var color := windup_color(1.0 - left / WINDUP[attack])
 	var start := to_local(origin)
 	var angle := direction.angle()
 	match attack:

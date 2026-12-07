@@ -13,6 +13,7 @@ size = Vector2(22, 16)
 [node name="Boar" instance=ExtResource("1")]
 script = ExtResource("2")
 role = 0
+warning_color = Color(1.0, 0.66, 0.33, 1)
 move_speed = 48.0
 sight_range = 128.0
 attack_range = 59.0

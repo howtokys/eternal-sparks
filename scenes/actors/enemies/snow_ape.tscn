@@ -13,6 +13,7 @@ size = Vector2(19, 25)
 [node name="SnowApe" instance=ExtResource("1")]
 script = ExtResource("2")
 role = 1
+warning_color = Color(0.47, 0.85, 1.0, 1)
 move_speed = 33.0
 sight_range = 128.0
 attack_range = 40.0

@@ -13,6 +13,7 @@ size = Vector2(21, 23)
 [node name="Phantom" instance=ExtResource("1")]
 script = ExtResource("2")
 role = 3
+warning_color = Color(1.0, 0.56, 0.78, 1)
 move_speed = 42.0
 sight_range = 128.0
 attack_range = 71.0

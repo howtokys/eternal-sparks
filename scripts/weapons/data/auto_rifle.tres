@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" uid="uid://clmhiqi3xly5o" path="res://sounds/weapons/fire_auto_rifle.wav" id="4_fire_sound"]
 
 [resource]
+damage = 1
 script = ExtResource("1_weapon_data")
 id = "auto_rifle"
 display_name = "Auto Rifle"
@@ -13,7 +14,7 @@ fire_mode = 1
 fire_rate = 8.0
 recoil_px = 2.0
 fire_sound = ExtResource("4_fire_sound")
-mana_cost = 1.5
+mana_cost = 1.25
 projectile_speed = 560
 projectile_lifetime = 2.0
 texture = ExtResource("2_gun")

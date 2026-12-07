@@ -19,6 +19,8 @@ var swing_direction := Vector2.RIGHT
 
 func _update_behavior(delta: float) -> void:
 	phase_left = move_toward(phase_left, 0.0, delta)
+	if phase == Phase.WINDUP:
+		queue_redraw()
 	match phase:
 		Phase.SPAWNING:
 			animate(&"spawn")
@@ -48,6 +50,7 @@ func _hunt(delta: float) -> void:
 				phase = Phase.WINDUP
 				phase_left = windup_time
 				animate(&"windup")
+				queue_redraw()
 				return
 
 	if search_left > 0.0 and global_position.distance_squared_to(last_seen) > 4.0:
@@ -60,6 +63,7 @@ func _hunt(delta: float) -> void:
 
 func _swing() -> void:
 	phase = Phase.RECOVERY
+	queue_redraw()
 	phase_left = recovery_time
 	animate(&"swing")
 	if not is_instance_valid(player):
@@ -72,3 +76,15 @@ func _swing() -> void:
 		return
 	if has_clear_path(point):
 		player.take_damage(attack_damage)
+
+func _on_died() -> void:
+	queue_redraw()
+	super._on_died()
+
+func _draw() -> void:
+	if defeated or phase != Phase.WINDUP:
+		return
+	var angle := swing_direction.angle()
+	var half_angle := acos(SWING_HALF_ANGLE_COS)
+	draw_arc(Vector2.ZERO, attack_range, angle - half_angle, angle + half_angle, 12,
+		windup_color(1.0 - phase_left / windup_time), 1.0)

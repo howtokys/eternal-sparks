@@ -37,6 +37,7 @@ func _physics_process(delta: float) -> void:
 			_recover()
 	elif role == Role.APE and (get_slide_collision_count() > 0 or time_left <= 0.0):
 		_hit_near(global_position, 20.0, 2)
+		attack_effect(global_position, direction, &"ring", warning_color, 20.0)
 		_recover()
 
 func _update_behavior(delta: float) -> void:
@@ -100,6 +101,7 @@ func _execute() -> void:
 	animate(&"attack")
 	match role:
 		Role.BOAR:
+			attack_effect(global_position, direction, &"rush", warning_color, 24.0)
 			attack_hit = false
 			phase = Phase.ACTION
 			time_left = 0.37
@@ -108,11 +110,35 @@ func _execute() -> void:
 			time_left = LEAP_TIME
 		Role.SHARK:
 			_fire()
+			attack_effect(global_position + direction * 13.0 + Vector2.UP * 3.0, direction, &"flash", warning_color, 12.0)
 			_recover()
 		Role.PHANTOM:
 			_hit_near(aim_point, 13.0, 1)
+			attack_effect(aim_point, direction, &"ring", warning_color, 13.0)
 			strafe_sign *= -1.0
 			_recover()
+
+func weapon_damage_multiplier(element: String) -> float:
+	match role:
+		Role.BOAR:
+			if phase == Phase.ACTION:
+				return 0.60
+			if phase == Phase.RECOVERY:
+				return 1.40
+		Role.APE:
+			if element == "burn":
+				return 1.5
+			if element == "frost":
+				return 0.65
+		Role.SHARK:
+			if phase == Phase.RECOVERY:
+				return 1.35
+		Role.PHANTOM:
+			if element in ["storm", "beam"]:
+				return 1.5
+			if phase == Phase.RECOVERY:
+				return 1.25
+	return 1.0
 
 func _recover() -> void:
 	phase = Phase.RECOVERY
@@ -140,7 +166,7 @@ func _fire() -> void:
 	if world is Node2D:
 		bullet.position = world.to_local(muzzle)
 		bullet.rotation -= world.global_rotation
-	bullet.get_node("Sprite2D").modulate = Color("#ff936f")
+	bullet.get_node("Sprite2D").modulate = warning_color
 	bullet.prepare_launch(global_position)
 	world.add_child(bullet)
 	bullet.reset_physics_interpolation()
@@ -153,12 +179,17 @@ func _on_died() -> void:
 func _draw() -> void:
 	if defeated:
 		return
-	if role == Role.PHANTOM and phase == Phase.WINDUP:
-		var progress := 1.0 - time_left / windup_time
-		draw_arc(to_local(aim_point).round(), 13.0, 0.0, TAU, 16, Color(0.79, 0.54, 0.92, 0.45 + progress * 0.45), 1.0)
-	elif role == Role.APE and (phase == Phase.WINDUP or phase == Phase.ACTION):
-		draw_arc(to_local(aim_point).round(), 20.0, 0.0, TAU, 20, Color("#74c5df"), 1.0)
-	elif role == Role.BOAR and phase == Phase.WINDUP:
-		for distance in [14.0, 22.0, 30.0]:
-			var start: Vector2 = direction * distance
-			draw_line(start.round(), (start + direction * 4.0).round(), Color("#e6a26c"), 1.0)
+	if phase == Phase.WINDUP:
+		var color := windup_color(1.0 - time_left / windup_time)
+		match role:
+			Role.BOAR:
+				draw_arc(Vector2(0, 5), 9.0, 0.0, TAU, 16, color, 1.0)
+			Role.APE:
+				draw_arc(to_local(aim_point).round(), 20.0, 0.0, TAU, 20, color, 1.0)
+			Role.SHARK:
+				var muzzle := (direction * 13.0 + Vector2.UP * 3.0).round()
+				draw_rect(Rect2(muzzle - Vector2.ONE, Vector2(3, 3)), color)
+			Role.PHANTOM:
+				draw_arc(to_local(aim_point).round(), 13.0, 0.0, TAU, 16, color, 1.0)
+	elif role == Role.APE and phase == Phase.ACTION:
+		draw_arc(to_local(aim_point).round(), 20.0, 0.0, TAU, 20, warning_color, 1.0)

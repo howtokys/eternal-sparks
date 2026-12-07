@@ -3,9 +3,11 @@ class_name DungeonEnemy
 
 const DAMAGE_NUMBER = preload("res://scenes/effects/damage_number.tscn")
 const SIGHT_MASK := 2
+const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 
 @export var move_speed := 42.0
 @export var sight_range := 96.0
+@export var warning_color := Color("#ffe1a1")
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var health_component: HealthComponent = $HealthComponent
@@ -88,6 +90,22 @@ func face(direction: Vector2) -> void:
 func animate(motion: StringName) -> void:
 	sprite.play(&"hurt" if hurt_left > 0.0 and motion in [&"idle", &"walk"] else motion)
 
+func presses_player_body(player_shape: CollisionShape2D) -> bool:
+	var body := $BodyCollisionShape as CollisionShape2D
+	var enemy_box := body.shape as RectangleShape2D
+	var player_box := player_shape.shape as RectangleShape2D
+	var reach := (enemy_box.size * body.global_scale.abs() + player_box.size * player_shape.global_scale.abs()) * 0.5
+	var separation := (body.global_position - player_shape.global_position).abs()
+	return separation.x <= reach.x + 1.5 and separation.y <= reach.y + 1.5
+
+func attack_effect(point: Vector2, bearing: Vector2, style: StringName, color: Color, reach: float, half_angle := 1.0) -> void:
+	ATTACK_SWEEP.spawn(get_tree().current_scene, point, bearing, style, color, reach, half_angle)
+
+func windup_color(progress: float) -> Color:
+	var color := warning_color
+	color.a *= lerpf(0.45, 1.0, clampf(progress, 0.0, 1.0))
+	return color
+
 func _on_hurt_box_area_entered(area: Area2D) -> void:
 	if defeated:
 		return
@@ -97,19 +115,33 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 	elif area is WeaponHitbox:
 		if not area.claim_target_hit(self):
 			return
-		knockback += area.global_position.direction_to(global_position) * area.knockback
 	elif not area.is_in_group("enemy_attack") or not "damage" in area:
 		return
 
-	take_damage(area.damage)
-	if defeated or not "element" in area:
+	var element: String = area.element if "element" in area else ""
+	var push: float = area.knockback if "knockback" in area else 0.0
+	receive_weapon_hit(area.damage, element, area.global_position, push)
+
+func receive_weapon_hit(amount: int, element: String, source: Vector2, push := 0.0) -> void:
+	if defeated or amount <= 0:
 		return
-	match area.element:
+	knockback += source.direction_to(global_position) * push
+	take_damage(maxi(1, roundi(amount * weapon_damage_multiplier(element))))
+	if defeated:
+		return
+	match element:
 		"burn":
-			burn_left = 3.0
-			burn_tick = 0.0
+			if burn_left <= 0.0:
+				burn_tick = 0.65
+			burn_left = 2.7
 		"slow", "frost":
 			slow_left = 2.0
+		"storm":
+			knockback += source.direction_to(global_position) * 65.0
+			attack_effect(global_position, Vector2.RIGHT, &"ring", Color("#a4dcff"), 12.0)
+
+func weapon_damage_multiplier(_element: String) -> float:
+	return 1.0
 
 func _update_weapon_effects(delta: float) -> void:
 	if burn_left > 0.0:

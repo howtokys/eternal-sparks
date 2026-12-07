@@ -160,6 +160,9 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	var damage_tick := cooldown_remaining <= 0.0
+	if player.enemy_at_muzzle(global_transform.x.normalized()):
+		_stop_laser_beam()
+		return
 	if damage_tick:
 		if not player.use_mana(data.mana_cost):
 			_stop_laser_beam()
@@ -269,7 +272,7 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 		if not bypass_cooldown:
 			return false
 
-	if not player.use_mana(data.mana_cost):
+	if player.enemy_at_muzzle(global_transform.x.normalized()) or not player.use_mana(data.mana_cost):
 		return false
 
 	Audio.play_sfx(data.fire_sound, 0.0, randf_range(0.95, 1.05))
@@ -329,16 +332,34 @@ func _draw() -> void:
 		0.0,
 		1.0
 	)
-	var effect_color := Color(0.8, 0.9, 1.0, 0.9 * (1.0 - strike_progress))
+	var opacity := 1.0 - smoothstep(0.42, 1.0, strike_progress)
 	if data.attack_anim == WeaponData.AttackAnim.POKE:
-		var tip := Vector2(22, 0)
-		var streak_length := lerpf(6.0, 18.0, strike_progress)
-		draw_line(tip, tip + Vector2(streak_length, 0), effect_color, 3.0)
-		var ring_radius := lerpf(3.0, 10.0, strike_progress)
-		draw_arc(tip, ring_radius, 0.0, TAU, 24, effect_color, 2.0)
+		var edge := data.hitbox_offset.x + data.hitbox_radius
+		var taper := lerpf(7.0, 16.0, strike_progress)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(edge - taper, 0), Vector2(edge - 6.0, -3.0),
+			Vector2(edge + 3.0, 0), Vector2(edge - 6.0, 3.0),
+		]), Color(0.35, 0.76, 0.95, opacity * 0.64))
+		draw_line(Vector2(edge - 9.0, 0), Vector2(edge + 3.0, 0), Color(0.87, 0.99, 1.0, opacity), 1.5)
+		for side in [-1.0, 1.0]:
+			draw_line(Vector2(edge - 7.0, 4.0 * side), Vector2(edge - 15.0, 5.0 * side), Color(0.55, 0.88, 1.0, opacity * 0.60), 1.0)
 		return
 
-	draw_arc(Vector2.ZERO, 20.0, -0.7, 0.7, 24, effect_color, 3.0)
+	var reach := data.hitbox_offset.x + data.hitbox_size.x * 0.5
+	var trail := lerpf(0.24, 0.92, smoothstep(0.0, 0.56, strike_progress))
+	var outer := PackedVector2Array()
+	var ribbon := PackedVector2Array()
+	for index in range(10):
+		var weight := index / 9.0
+		var ray := Vector2.from_angle(-trail * (1.0 - weight) * attack_facing_sign)
+		outer.append(ray * reach)
+		ribbon.append(ray * (reach - lerpf(0.6, 6.0 if data.id == "battle_axe" else 4.0, weight)))
+	for index in range(ribbon.size() - 1, -1, -1):
+		outer.append(ribbon[index])
+	var shade := Color(0.96, 0.60, 0.39, opacity * 0.72) if data.id == "battle_axe" else Color(0.47, 0.79, 0.96, opacity * 0.72)
+	draw_colored_polygon(outer, shade)
+	for index in range(4, 9):
+		draw_line(outer[index], outer[index + 1], Color(0.96, 0.98, 1.0, opacity), 1.2)
 
 func _start_melee_attack() -> void:
 	if attack_in_progress or not is_instance_valid(attack_hitbox):
@@ -419,16 +440,16 @@ func _set_windup_progress(progress: float) -> void:
 
 func _set_strike_progress(progress: float) -> void:
 	var eased_progress := _ease_in_out(clampf(progress, 0.0, 1.0))
-	var strike_offset: float
-	if eased_progress <= 0.5:
-		strike_offset = lerpf(-0.35, 1.0, eased_progress * 2.0)
-	else:
-		strike_offset = lerpf(1.0, 0.35, (eased_progress - 0.5) * 2.0)
 	if data.attack_anim == WeaponData.AttackAnim.POKE:
-		poke_position_offset = data.poke_distance * strike_offset
+		var extension := lerpf(-0.35, 1.0, smoothstep(0.0, 0.30, progress))
+		poke_position_offset = data.poke_distance * lerpf(extension, 0.35, smoothstep(0.56, 1.0, progress))
 		swing_rotation_offset = 0.0
 		return
 
+	var strike_offset := lerpf(-0.35, 0.95, smoothstep(0.0, 0.68, progress))
+	strike_offset = lerpf(strike_offset, 0.35, smoothstep(0.74, 1.0, progress))
+	if data.id == "war_hammer":
+		strike_offset = lerpf(-0.35, 1.0, eased_progress * 2.0) if eased_progress <= 0.5 else lerpf(1.0, 0.35, (eased_progress - 0.5) * 2.0)
 	swing_rotation_offset = (
 		deg_to_rad(data.swing_angle_degrees)
 		* attack_facing_sign
