@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ShopItemData" format=3]
+[gd_resource type="Resource" script_class="ShopItemData" format=3 uid="uid://cciijdjj11gd2"]
 
-[ext_resource type="Script" path="res://scripts/shop_item_data.gd" id="1"]
-[ext_resource type="Resource" path="res://scripts/Buffs/iron_bargain.tres" id="2"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="1"]
+[ext_resource type="Resource" uid="uid://lyhce3psm6yk" path="res://scripts/Buffs/iron_bargain.tres" id="2"]
 
 [resource]
 script = ExtResource("1")

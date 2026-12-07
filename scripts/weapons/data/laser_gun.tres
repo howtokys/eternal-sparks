@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cyfu3ebks221y" path="res://scripts/weapons/weapon_data.gd" id="1_weapon_data"]
 [ext_resource type="Texture2D" uid="uid://bosoegscanfgu" path="res://sprites/test_weapons/Sprite_EM_Railgun.png" id="3_6sk32"]
-[ext_resource type="AudioStream" uid="uid://po2jtja0li2q" path="res://sounds/fire_laser.wav" id="4_fire_sound"]
+[ext_resource type="AudioStream" uid="uid://po2jtja0li2q" path="res://sounds/weapons/fire_laser.wav" id="4_fire_sound"]
 
 [resource]
 script = ExtResource("1_weapon_data")

@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://cyfu3ebks221y" path="res://scripts/weapons/weapon_data.gd" id="1_weapon_data"]
 [ext_resource type="Texture2D" uid="uid://dcbxmf0r1n5k3" path="res://sprites/test_weapons/Sprite_Crystal_Crab's_Katana.png" id="2_gun"]
-[ext_resource type="Texture2D" uid="uid://dbdeb1dw1amd" path="res://sprites/Bullet.png" id="3_bullet"]
-[ext_resource type="AudioStream" uid="uid://bbwmuekd3r0a0" path="res://sounds/swing_katana.wav" id="4_fire_sound"]
+[ext_resource type="Texture2D" uid="uid://dbdeb1dw1amd" path="res://sprites/projectiles/Bullet.png" id="3_bullet"]
+[ext_resource type="AudioStream" uid="uid://bbwmuekd3r0a0" path="res://sounds/weapons/swing_katana.wav" id="4_fire_sound"]
 
 [resource]
 script = ExtResource("1_weapon_data")

@@ -3,7 +3,7 @@ extends SceneTree
 ## Add -- --rebuild-tilesets only when the forest tile definitions need to be recaptured.
 
 const FOREST_ATLAS := "res://sprites/tilesets/Forest_titlesset.png"
-const FOREST_ROOM := "res://scenes/First_Room.tscn"
+const FOREST_ROOM := "res://scenes/levels/First_Room.tscn"
 const ICE_ATLAS := "res://sprites/tilesets/Ice_tileset.png"
 const ICE_FLOOR := "res://sprites/tilesets/ice_floor_tiles.tres"
 const ICE_WALLS := "res://sprites/tilesets/ice_wall_tiles.tres"

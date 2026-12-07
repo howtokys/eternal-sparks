@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run with: godot --headless --path . --script tools/generate_player_frames.gd
 
-const SOURCE := "res://sprites/Double.png"
+const SOURCE := "res://sprites/player/Double.png"
 const OUTPUT := "res://sprites/player/Double_animation.png"
 const FRAME_SIZE := Vector2i(32, 32)
 const REAR_FOOT := Rect2i(14, 28, 5, 2)

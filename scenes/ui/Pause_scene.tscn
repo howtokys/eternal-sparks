@@ -1,0 +1,169 @@
+[gd_scene format=3 uid="uid://bnh34ybbgfyg6"]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_scene.gd" id="pause"]
+[ext_resource type="AtlasTexture" path="res://sprites/ui/frames/gold_panel.tres" id="gold_frame"]
+[ext_resource type="Texture2D" path="res://sprites/ui/frames/pause_buttons.png" id="button_sheet"]
+[ext_resource type="AudioStream" path="res://sounds/ui/menu_click.wav" id="click"]
+[ext_resource type="AudioStream" path="res://sounds/ui/menu_hover.wav" id="hover"]
+[ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="pixel"]
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+texture = ExtResource("gold_frame")
+texture_margin_left = 9.0
+texture_margin_right = 9.0
+texture_margin_top = 9.0
+texture_margin_bottom = 9.0
+content_margin_left = 22.0
+content_margin_right = 22.0
+content_margin_top = 16.0
+content_margin_bottom = 18.0
+modulate_color = Color(0.84, 0.77, 0.85, 1)
+
+[sub_resource type="AtlasTexture" id="normal_art"]
+atlas = ExtResource("button_sheet")
+region = Rect2(0, 0, 50, 28)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="normal"]
+texture = SubResource("normal_art")
+texture_margin_left = 24.0
+texture_margin_right = 24.0
+texture_margin_top = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+modulate_color = Color(0.83, 0.72, 0.74, 1)
+
+[sub_resource type="AtlasTexture" id="hover_art"]
+atlas = ExtResource("button_sheet")
+region = Rect2(0, 28, 50, 28)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = SubResource("hover_art")
+texture_margin_left = 24.0
+texture_margin_right = 24.0
+texture_margin_top = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="AtlasTexture" id="pressed_art"]
+atlas = ExtResource("button_sheet")
+region = Rect2(0, 56, 50, 28)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="pressed"]
+texture = SubResource("pressed_art")
+texture_margin_left = 24.0
+texture_margin_right = 24.0
+texture_margin_top = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 5.0
+content_margin_bottom = 3.0
+
+[sub_resource type="AtlasTexture" id="focus_art"]
+atlas = ExtResource("button_sheet")
+region = Rect2(0, 84, 50, 28)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="focus"]
+texture = SubResource("focus_art")
+texture_margin_left = 24.0
+texture_margin_right = 24.0
+texture_margin_top = 10.0
+texture_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+draw_center = false
+
+[sub_resource type="Theme" id="pause_theme"]
+Button/styles/normal = SubResource("normal")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("pressed")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(1, 0.91, 0.74, 1)
+Button/colors/font_hover_color = Color(1, 0.96, 0.83, 1)
+Button/colors/font_pressed_color = Color(1, 0.85, 0.64, 1)
+Button/colors/font_focus_color = Color(1, 0.96, 0.83, 1)
+Button/colors/font_outline_color = Color(0.17, 0.09, 0.075, 1)
+Button/constants/outline_size = 3
+Button/font_sizes/font_size = 13
+Button/fonts/font = ExtResource("pixel")
+
+[node name="PauseScene" type="Control"]
+visible = false
+process_mode = 3
+texture_filter = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = SubResource("pause_theme")
+script = ExtResource("pause")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.065, 0.05, 0.09, 0.50)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(202, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Options" type="VBoxContainer" parent="Center/Panel"]
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="Center/Panel/Options"]
+mouse_filter = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_fonts/font = ExtResource("pixel")
+theme_override_colors/font_color = Color(1, 0.80, 0.58, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.09, 0.12, 1)
+theme_override_constants/outline_size = 4
+text = "PAUSED"
+vertical_alignment = 1
+
+[node name="Resume" type="Button" parent="Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+focus_mode = 2
+text = "Resume"
+
+[node name="Restart" type="Button" parent="Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+focus_mode = 2
+text = "Restart"
+
+[node name="Quit" type="Button" parent="Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+focus_mode = 2
+text = "Quit"
+
+[node name="Click" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("click")
+
+[node name="Hover" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("hover")
+
+[connection signal="pressed" from="Center/Panel/Options/Resume" to="." method="_resume_pressed"]
+[connection signal="pressed" from="Center/Panel/Options/Restart" to="." method="_restart_pressed"]
+[connection signal="pressed" from="Center/Panel/Options/Quit" to="." method="_quit_pressed"]

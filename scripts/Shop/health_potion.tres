@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="ShopItemData" format=3]
+[gd_resource type="Resource" script_class="ShopItemData" format=3 uid="uid://dn1fwybniis86"]
 
-[ext_resource type="Script" path="res://scripts/shop_item_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://sprites/Health_potion.png" id="2"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c2x7ty4o21v7l" path="res://sprites/items/Health_potion.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 item_name = "Health Potion"
 icon = ExtResource("2")
-stat = 0
 coin_cost = 20
 restore_amount = 3

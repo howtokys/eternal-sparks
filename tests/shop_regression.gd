@@ -1,10 +1,10 @@
 extends Node
 
-const FIRST_ROOM = "res://scenes/First_Room.tscn"
-const SHOP_ROOM = "res://scenes/shop_room.tscn"
-const MYSTERIOUS_ROOM = "res://scenes/mysterious_shop_room.tscn"
-const WORLD = "res://scenes/World.tscn"
-const MAIN_MENU = "res://scenes/Main-Menu.tscn"
+const FIRST_ROOM = "res://scenes/levels/First_Room.tscn"
+const SHOP_ROOM = "res://scenes/shop/shop_room.tscn"
+const MYSTERIOUS_ROOM = "res://scenes/shop/mysterious_shop_room.tscn"
+const WORLD = "res://scenes/levels/World.tscn"
+const MAIN_MENU = "res://scenes/ui/Main-Menu.tscn"
 const TEST_SAVE_PATH = "user://shop_regression_save.json"
 var failures := 0
 var balance_events: Array[int] = []
@@ -93,8 +93,8 @@ func _test_buff_icons() -> void:
 
 func _test_texture_dependencies() -> void:
 	var pending: Array[String] = [MAIN_MENU, FIRST_ROOM, SHOP_ROOM, MYSTERIOUS_ROOM,
-		"res://scenes/HUD.tscn", "res://scenes/BuffSelection.tscn", "res://scenes/buff_choice_card.tscn",
-		"res://scenes/Pause_scene.tscn", "res://scenes/shop_pedestal.tscn"]
+		"res://scenes/ui/HUD.tscn", "res://scenes/ui/BuffSelection.tscn", "res://scenes/ui/buff_choice_card.tscn",
+		"res://scenes/ui/Pause_scene.tscn", "res://scenes/shop/shop_pedestal.tscn"]
 	for buff: BuffData in BuffManager.KNOWN_BUFFS + BuffManager.CLEAR_POOL:
 		pending.append(buff.resource_path)
 
@@ -122,7 +122,7 @@ func _test_texture_dependencies() -> void:
 
 
 func _test_torch_scene() -> void:
-	var torch := preload("res://scenes/torch.tscn").instantiate()
+	var torch := preload("res://scenes/props/torch.tscn").instantiate()
 	add_child(torch)
 	var flame := torch.get_node("Flame") as AnimatedSprite2D
 	var frames := flame.sprite_frames
@@ -517,7 +517,7 @@ func _test_coins_and_combat() -> void:
 	var room := tree.current_scene
 	var player := GlobalData.player as DungeonPlayer
 	var hud := room.get_node("LevelUI/HUD")
-	var coin = preload("res://coin.tscn").instantiate()
+	var coin = preload("res://scenes/items/coin.tscn").instantiate()
 	coin.coin_type = 2
 	coin.position = player.position
 	room.add_child(coin)
@@ -530,7 +530,7 @@ func _test_coins_and_combat() -> void:
 	check(not is_instance_valid(coin) and _read_checkpoint().get("money") == 5,
 		"coin is freed and its value is checkpointed")
 	check(tree.get_nodes_in_group("enemy").is_empty(), "legacy cleared-room checkpoint restores an empty room")
-	var enemy = preload("res://scenes/enemy.tscn").instantiate()
+	var enemy = preload("res://scenes/actors/enemies/enemy.tscn").instantiate()
 	enemy.position = Vector2(250, 210)
 	room.add_child(enemy)
 	seed(42)
@@ -550,7 +550,7 @@ func _test_coins_and_combat() -> void:
 	enemy.health_component.died.emit()
 	await enemy.tree_exited
 	await settle()
-	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://coin.tscn")
+	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/coin.tscn")
 	check(not is_instance_valid(enemy) and drops.size() == expected, "repeated enemy death spawns only one drop burst")
 
 	var shots: Array[Node] = []
@@ -748,7 +748,7 @@ func _test_pedestals() -> void:
 	var replaced := player.gun.data
 	await _approach_pedestal(katana_stand)
 	key(KEY_E)
-	var pickups := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/pickup.tscn")
+	var pickups := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/pickup.tscn")
 	check(katana_stand.sold and GlobalData.money == 15 and player.gun.data == katana_stand.offer.weapon
 			and player.weapon_slots[1] == shotgun_stand.offer.weapon and pickups.size() == 1
 			and pickups[0].data.weapon_data == replaced and pickups[0].global_position == katana_stand.global_position + Vector2.DOWN * 12
@@ -938,7 +938,7 @@ func _test_combat_buffs() -> void:
 	GlobalData.add_money(20)
 	check(reflect.purchase(player).is_empty() and GlobalData.money == 0 and reflect.price() * 2 == reflect.coin_cost,
 		"Reflect costs half its base price")
-	var shot := preload("res://scenes/bullet.tscn").instantiate() as Bullet
+	var shot := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
 	shot.hostile = true
 	shot.target_position = Vector2.RIGHT
 	player.gun.attack_phase = Weapon.AttackPhase.STRIKE
@@ -1042,7 +1042,7 @@ func _test_projectile_buffs() -> void:
 	var player := GlobalData.player as DungeonPlayer
 	var room := get_tree().current_scene
 	var manager := player.buff_manager
-	var shot := preload("res://scenes/bullet.tscn").instantiate() as Bullet
+	var shot := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
 	shot.global_position = Vector2(45, 65)
 	shot.target_position = Vector2.LEFT
 	shot.bounces_left = 2
@@ -1182,7 +1182,7 @@ func _test_game_over() -> void:
 		await tree.scene_changed
 		await settle()
 		var screen := tree.current_scene
-		check(tree.paused and screen.scene_file_path == "res://scenes/game_over.tscn" and screen.get_node("%Restart").has_focus(), "lethal hit opens a focused game-over screen from " + source)
+		check(tree.paused and screen.scene_file_path == "res://scenes/ui/game_over.tscn" and screen.get_node("%Restart").has_focus(), "lethal hit opens a focused game-over screen from " + source)
 		key(KEY_ESCAPE)
 		check(tree.paused and not FileAccess.file_exists(TEST_SAVE_PATH) and not GlobalData.load_save_data(), "Escape and deferred saves cannot revive a dead run")
 		if source == FIRST_ROOM:
@@ -1275,7 +1275,7 @@ func _test_screen_mode() -> void:
 	window.mode = original_mode
 
 func _open_shop_fixture(room: Node) -> Control:
-	var shop := preload("res://scenes/shop_menu.tscn").instantiate()
+	var shop := preload("res://scenes/ui/shop_menu.tscn").instantiate()
 	room.get_node("LevelUI/PauseLayer").add_child(shop)
 	get_tree().paused = true
 	shop.back_requested.connect(func():
@@ -1360,7 +1360,7 @@ func _test_fallback_pacts() -> void:
 	var replacement: WeaponData = left.offer.weapon
 	key(KEY_E)
 	key(KEY_E)
-	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/pickup.tscn")
+	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/pickup.tscn")
 	check(left.sold and player.weapon_slots[1] == replacement and player.shield_sacrifice == 1 and drops.size() == 1 and drops[0].data.weapon_data == first_weapon, "second fallback swaps the active weapon and drops its predecessor")
 	await settle()
 	await _continue_from_menu()
