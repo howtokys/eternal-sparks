@@ -357,7 +357,7 @@ func _run() -> void:
 	await _test_new_game_and_restart()
 	await _test_combat_buffs()
 	await _test_projectile_buffs()
-	await _test_boar_contact()
+	await _test_skeleton_attack()
 	await _test_game_over()
 	await _test_picker_caps()
 	if failures == 0:
@@ -548,6 +548,7 @@ func _test_coins_and_combat() -> void:
 	seed(42)
 	enemy.health_component.died.emit()
 	enemy.health_component.died.emit()
+	await enemy.tree_exited
 	await settle()
 	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://coin.tscn")
 	check(not is_instance_valid(enemy) and drops.size() == expected, "repeated enemy death spawns only one drop burst")
@@ -1098,7 +1099,7 @@ func _test_projectile_buffs() -> void:
 				weapons += 1
 	check(boosted - weapons > baseline and weapons > 0, "Looting increases potion drops and adds weapon drops")
 
-func _test_boar_contact() -> void:
+func _test_skeleton_attack() -> void:
 	GlobalData.start_new_run()
 	await load_room(FIRST_ROOM)
 	await choose_starter()
@@ -1111,7 +1112,7 @@ func _test_boar_contact() -> void:
 	var witness := room.get_node("Floor/Enemy2")
 	witness.set_physics_process(false)
 	witness.global_position = player.global_position - Vector2(36, 0)
-	attacker.global_position = player.global_position + Vector2(17, 0)
+	attacker.global_position = player.global_position + Vector2(18, 8)
 	var waves: Array[int] = []
 	room.child_entered_tree.connect(func(node: Node):
 		if node.get_script() == DungeonPlayer.IMPACT and node.shape == DungeonPlayer.IMPACT.Shape.WAVE:
@@ -1120,20 +1121,23 @@ func _test_boar_contact() -> void:
 	var shield := player.current_shield
 	var enemy_hp: int = attacker.health_component.current_health
 	var witness_hp: int = witness.health_component.current_health
-	for tick in 8:
+	for tick in 25:
 		await tree.physics_frame
-	check(attacker.player_in_attack_range and player.current_shield == shield - 1
+	check(player.current_shield == shield and waves.is_empty(), "skeleton windup gives time to dodge")
+	for tick in 25:
+		await tree.physics_frame
+	check(player.current_shield == shield - 1
 			and player.health_component.current_health == hp and waves.size() == 1
 			and attacker.health_component.current_health == enemy_hp - 2
 			and witness.health_component.current_health == witness_hp - 2,
-		"First Room boar contact absorbs one shield and releases one damaging Shockwave")
+		"First Room skeleton strike absorbs one shield and releases one damaging Shockwave")
 	player._set_shield(0, player.max_shield)
-	for tick in ceili(attacker.attack_cooldown * Engine.physics_ticks_per_second) + 5:
+	for tick in ceili((attacker.recovery_time + attacker.windup_time) * Engine.physics_ticks_per_second) + 5:
 		await tree.physics_frame
 	check(player.health_component.current_health == hp - 1 and waves.size() == 2
 			and attacker.health_component.current_health == enemy_hp - 4
 			and witness.health_component.current_health == witness_hp - 4,
-		"boar contact after cooldown costs one HP and releases one more damaging Shockwave")
+		"second skeleton strike costs one HP and releases one more damaging Shockwave")
 
 func _test_picker_caps() -> void:
 	var records: Array[Dictionary] = []

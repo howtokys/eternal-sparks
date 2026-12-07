@@ -16,6 +16,10 @@
 [ext_resource type="PackedScene" uid="uid://b46tw881g8tps" path="res://scenes/wall_horizontal.tscn" id="14_jkv2x"]
 [ext_resource type="PackedScene" uid="uid://co6vvqo75frn5" path="res://scenes/wall_vertical.tscn" id="15_jbj1t"]
 [ext_resource type="PackedScene" uid="uid://brqcsjo4rg7ls" path="res://scenes/enemy.tscn" id="16_jbj1t"]
+[ext_resource type="PackedScene" path="res://scenes/boar.tscn" id="17_boar"]
+[ext_resource type="PackedScene" path="res://scenes/snow_ape.tscn" id="18_ape"]
+[ext_resource type="PackedScene" path="res://scenes/gun_shark.tscn" id="19_shark"]
+[ext_resource type="PackedScene" path="res://scenes/phantom.tscn" id="20_phantom"]
 
 [node name="Main" type="Node2D" unique_id=1064216575]
 script = ExtResource("1_o5qli")
@@ -30,3 +34,4 @@ gate_vertical = ExtResource("13_a8y0u")
 wall_horizontal = ExtResource("14_jkv2x")
 wall_vertical = ExtResource("15_jbj1t")
 enemy_scene = ExtResource("16_jbj1t")
+additional_enemy_scenes = Array[PackedScene]([ExtResource("17_boar"), ExtResource("18_ape"), ExtResource("19_shark"), ExtResource("20_phantom")])

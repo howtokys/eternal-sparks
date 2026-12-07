@@ -1,110 +1,32 @@
 extends CharacterBody2D
+class_name DungeonEnemy
 
-# Notifies other systems when the enemy is ready to perform a melee attack.
-signal attack_requested(target: Node2D)
+const DAMAGE_NUMBER = preload("res://scenes/damage_number.tscn")
+const SIGHT_MASK := 2
 
-# Values that can be tuned per enemy instance in the Inspector.
-@export var move_speed: float = 45.0
-@export var attack_cooldown: float = 0.8
-@export var contact_damage: int = 1 
+@export var move_speed := 42.0
+@export var sight_range := 96.0
 
-
-# Frequently accessed child nodes.
-@onready var hurt_box: Area2D = $HurtBox
-@onready var detection_radius: Area2D = $DetectionRadius
-@onready var attack_range: Area2D = $AttackRange
-@onready var reset_timer: Timer = $HitCountResetTimer
-@onready var attack_timer: Timer = $AttackTimer
-@onready var sprite: Sprite2D = $Sprite2D	
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var health_component: HealthComponent = $HealthComponent
+@onready var hurt_box: Area2D = $HurtBox
+@onready var reset_timer: Timer = $HitCountResetTimer
+@onready var status: StatusEffectComponent = $StatusEffectComponent
 
-const DAMAGE_NUMBER = preload("uid://bscrltn1af1bx")
+var player: DungeonPlayer
+var knockback := Vector2.ZERO
+var defeated := false
+var room_path := ""
+var spawn_path := ""
+var recent_damage := 0
+var active_label: Label
+var burn_left := 0.0
+var burn_tick := 0.0
+var slow_left := 0.0
+var hurt_left := 0.0
 
-# Runtime state used to control movement and combat.
-var player: Node2D
-var player_in_detection_range := false
-var player_in_attack_range := false
-var hit_count = 0
-var active_label = null
-var burn_time_remaining: float = 0.0
-var burn_tick_remaining: float = 0.0
-var slow_time_remaining: float = 0.0
-var recent_damage: int = 0
-var death_handled: bool = false
-var room_path: String
-var spawn_path: String
-
-# Detection areas update these flags as the player enters or leaves each range.
-func _on_detection_body_entered(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		player_in_detection_range = true
-		print("Enemy detected player")
-
-func _on_detection_body_exited(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		player_in_detection_range = false
-		print("Player left detection range")
-
-func _on_hurt_box_area_entered(area: Area2D) -> void:
-	if area is Bullet:
-		if not area.hit_enemy(self):
-			return
-		take_damage(area.damage)  # ← use take_damage so it stacks
-		_apply_weapon_effect(area)
-	elif area.is_in_group("enemy_attack") and "damage" in area:
-		if area is WeaponHitbox and not area.claim_target_hit(self):
-			return
-		take_damage(area.damage)
-		_apply_weapon_effect(area)
-		if "knockback" in area and area.knockback > 0.0:
-			velocity += global_position.direction_to(area.global_position) * -area.knockback
-
-func _on_attack_body_entered(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		player_in_attack_range = true
-		print("Player entered attack range")
-
-func _on_attack_body_exited(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		player_in_attack_range = false
-		print("Player left attack range")
-
-# Move toward the player only after detection and stop at attack range.
-func _physics_process(_delta: float) -> void:
-
-	var status = get_node_or_null("StatusEffectComponent")
-	if status and status.has_effect(&"freeze"):
-		velocity = Vector2.ZERO
-		move_and_slide()
-		return
-
-
-	_update_weapon_effects(_delta)
-	if not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player")
-
-	if is_instance_valid(player) and player_in_detection_range:
-		if player_in_attack_range:
-			velocity = Vector2.ZERO
-			if attack_timer.is_stopped():
-				attack_player()
-		else:
-			var direction := global_position.direction_to(player.global_position)
-			if direction.x != 0:
-				sprite.flip_h = direction.x < 0
-			velocity = direction * move_speed * (0.5 if slow_time_remaining > 0.0 else 1.0)
-	else:
-		velocity = Vector2.ZERO
-	move_and_slide()
-
-func attack_player() -> void:
-	print("Enemy attacking player")
-	player.take_damage(contact_damage)
-	attack_timer.start()
-
-# Cache node references and connect gameplay signals once the enemy enters the scene.
 func _ready() -> void:
-	# Authored spawn paths stay stable when a room is instantiated again.
+	# Preserve saved defeats for enemies authored directly into a room scene.
 	if owner != null and owner.get_parent() == get_tree().root:
 		room_path = owner.scene_file_path
 		spawn_path = String(owner.get_path_to(self))
@@ -112,70 +34,125 @@ func _ready() -> void:
 			hide()
 			queue_free()
 			return
-	player = get_tree().get_first_node_in_group("player")
-
-	# FIXED: Changed from body_entered to area_entered to match Area2D bullets
 	hurt_box.area_entered.connect(_on_hurt_box_area_entered)
-	
-	reset_timer.timeout.connect(reset_hit_counter)
-	health_component.died.connect(_on_enemy_died)
+	health_component.died.connect(_on_died)
+	reset_timer.timeout.connect(_reset_hit_counter)
 
-	detection_radius.body_entered.connect(_on_detection_body_entered)
-	detection_radius.body_exited.connect(_on_detection_body_exited)
-
-	attack_range.body_entered.connect(_on_attack_body_entered)
-	attack_range.body_exited.connect(_on_attack_body_exited)
-
-	attack_timer.wait_time = attack_cooldown
-	attack_timer.one_shot = true
-
-func _apply_weapon_effect(area: Area2D) -> void:
-	if not "element" in area:
+func _physics_process(delta: float) -> void:
+	if defeated:
 		return
-	if area.element == "burn":
-		burn_time_remaining = 3.0
-		burn_tick_remaining = 0.0
-	elif area.element == "slow" or area.element == "frost":
-		slow_time_remaining = 2.0
+	_update_weapon_effects(delta)
+	if defeated:
+		return
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as DungeonPlayer
+	hurt_left = move_toward(hurt_left, 0.0, delta)
+	if status.has_effect(&"freeze"):
+		velocity = Vector2.ZERO
+		knockback = Vector2.ZERO
+		sprite.pause()
+		return
+	velocity = Vector2.ZERO
+	_update_behavior(delta)
+	if slow_left > 0.0:
+		velocity *= 0.5
+	velocity += knockback
+	knockback = knockback.move_toward(Vector2.ZERO, 480.0 * delta)
+	move_and_slide()
+
+func _update_behavior(_delta: float) -> void:
+	pass
+
+func target_position() -> Vector2:
+	return player.get_node("CollisionShape2D").global_position
+
+func has_clear_path(point: Vector2) -> bool:
+	if global_position.is_equal_approx(point):
+		return true
+	var query := PhysicsRayQueryParameters2D.create(global_position, point, SIGHT_MASK, [get_rid()])
+	query.hit_from_inside = true
+	var space := get_world_2d().direct_space_state
+	while true:
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return true
+		if not hit.collider.is_in_group("enemy"):
+			return false
+		query.exclude = query.exclude + [hit.rid]
+	return false
+
+func face(direction: Vector2) -> void:
+	if absf(direction.x) > 0.05:
+		sprite.flip_h = direction.x < 0.0
+
+func animate(motion: StringName) -> void:
+	sprite.play(&"hurt" if hurt_left > 0.0 and motion in [&"idle", &"walk"] else motion)
+
+func _on_hurt_box_area_entered(area: Area2D) -> void:
+	if defeated:
+		return
+	if area is Bullet:
+		if not area.hit_enemy(self):
+			return
+	elif area is WeaponHitbox:
+		if not area.claim_target_hit(self):
+			return
+		knockback += area.global_position.direction_to(global_position) * area.knockback
+	elif not area.is_in_group("enemy_attack") or not "damage" in area:
+		return
+
+	take_damage(area.damage)
+	if defeated or not "element" in area:
+		return
+	match area.element:
+		"burn":
+			burn_left = 3.0
+			burn_tick = 0.0
+		"slow", "frost":
+			slow_left = 2.0
 
 func _update_weapon_effects(delta: float) -> void:
-	if burn_time_remaining > 0.0:
-		burn_time_remaining -= delta
-		burn_tick_remaining -= delta
-		if burn_tick_remaining <= 0.0:
-			take_damage(1)  # ← use take_damage
-			burn_tick_remaining = 1.0
-	if slow_time_remaining > 0.0:
-		slow_time_remaining -= delta
-
-func _on_enemy_died() -> void:
-	if death_handled:
-		return
-	death_handled = true
-	if not room_path.is_empty():
-		GlobalData.record_enemy_defeat(room_path, spawn_path)
-
-	GlobalData.drop_money(global_position, 1.0) #60% to drop coin
-	GlobalData.drop_mana(global_position, 1.0)  # same 30% chance
-	queue_free()
-	GlobalData.enemy_defeated.emit()
+	if burn_left > 0.0:
+		burn_left -= delta
+		burn_tick -= delta
+		if burn_tick <= 0.0:
+			burn_tick = 1.0
+			take_damage(1)
+	slow_left = move_toward(slow_left, 0.0, delta)
 
 func take_damage(amount: int) -> void:
-	health_component.take_damage(amount)
+	if defeated or amount <= 0:
+		return
+	hurt_left = 0.12
 	recent_damage += amount
-	update_hit_display(recent_damage)
-	reset_timer.start()
-
-func update_hit_display(amount: int) -> void:
 	if not is_instance_valid(active_label):
 		active_label = DAMAGE_NUMBER.instantiate()
 		active_label.z_index = 100
 		get_tree().current_scene.add_child(active_label)
-	
-	var spawn_pos := global_position + Vector2(randf_range(-6, 6), -15)
-	active_label.display(amount, spawn_pos)  
+	active_label.display(recent_damage, global_position + Vector2(0, -16))
+	reset_timer.start()
+	health_component.take_damage(amount)
 
-# Clear the damage counter after the reset timer expires.
-func reset_hit_counter() -> void:
+func _reset_hit_counter() -> void:
 	recent_damage = 0
 	active_label = null
+
+func _on_died() -> void:
+	if defeated:
+		return
+	defeated = true
+	remove_from_group("enemy")
+	set_physics_process(false)
+	set_deferred("collision_layer", 0)
+	hurt_box.set_deferred("monitoring", false)
+	hurt_box.set_deferred("collision_layer", 0)
+	if not room_path.is_empty():
+		GlobalData.record_enemy_defeat(room_path, spawn_path)
+	if not get_tree().current_scene.is_in_group("practice_room"):
+		GlobalData.drop_money(global_position, 1.0)
+		GlobalData.drop_mana(global_position, 1.0)
+		GlobalData.enemy_defeated.emit()
+
+	sprite.play(&"death")
+	await sprite.animation_finished
+	queue_free()

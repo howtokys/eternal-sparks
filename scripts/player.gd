@@ -469,6 +469,10 @@ func _on_shield_recharge_timeout() -> void:
 
 func _on_player_died() -> void:
 	if GlobalData.player == self:
+		var room := get_tree().current_scene
+		if is_instance_valid(room) and room.has_method("reset_after_defeat"):
+			room.reset_after_defeat.call_deferred()
+			return
 		GlobalData.finish_run()
 	
 func can_sacrifice_stat(stat: Stat, amount: int) -> bool:

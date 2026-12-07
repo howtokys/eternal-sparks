@@ -4,6 +4,7 @@ extends Sprite2D
 @onready var marker_2d: Marker2D = $Marker2D
 @onready var attack_hitbox: WeaponHitbox = $AttackHitbox
 @onready var player: Node2D = $".."
+@onready var player_collision: CollisionShape2D = $"../CollisionShape2D"
 const BULLET = preload("uid://bjlscu3tlwgwo")
 const WEAPON_SPARK := preload("res://scripts/weapon_spark.gd")
 const LASER_BEAM = preload("res://scripts/laser_beam.gd")
@@ -277,7 +278,6 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 		cooldown_remaining = 1.0 / data.fire_rate
 
 	recoil_offset = data.recoil_px
-	muzzle_flash.play_spark(data.id, false, 0.025)
 	var is_staff := data.kind == WeaponData.WeaponKind.STAFF
 	if not aim_position.is_finite():
 		aim_position = get_global_mouse_position()
@@ -304,10 +304,20 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 			new_bullet.damage *= 2
 		new_bullet.target_position = direction
 		new_bullet.rotation = direction.angle()
+		new_bullet.position = muzzle
+		if room is Node2D:
+			new_bullet.position = room.to_local(muzzle)
+			new_bullet.rotation -= room.global_rotation
+		new_bullet.prepare_launch(player_collision.global_position)
+		if pellet_index == 0:
+			new_bullet.launch_cleared.connect(_on_projectile_launch_cleared.bind(data, barrel_direction))
 		room.add_child(new_bullet)
-		new_bullet.global_position = muzzle
 		new_bullet.reset_physics_interpolation()
 	return true
+
+func _on_projectile_launch_cleared(weapon: WeaponData, shot_facing: Vector2) -> void:
+	if data == weapon and shot_facing.dot(global_transform.x.normalized()) >= 0.5:
+		muzzle_flash.play_spark(weapon.id, false, 0.025)
 
 func _draw() -> void:
 	if data == null or data.kind != WeaponData.WeaponKind.MELEE or data.id == "war_hammer":

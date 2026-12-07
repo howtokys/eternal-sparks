@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/lower_enemy.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://sprites/enemies/boar_frames.tres" id="3"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(18, 9)
+
+[sub_resource type="RectangleShape2D" id="HurtBox"]
+size = Vector2(22, 16)
+
+[node name="Boar" instance=ExtResource("1")]
+script = ExtResource("2")
+role = 0
+move_speed = 48.0
+sight_range = 128.0
+attack_range = 59.0
+windup_time = 0.46
+recovery_time = 1.0
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+position = Vector2(0, -5)
+sprite_frames = ExtResource("3")
+
+[node name="BodyCollisionShape" parent="." index="1"]
+shape = SubResource("Body")
+
+[node name="CollisionShape2D" parent="HurtBox" index="0"]
+shape = SubResource("HurtBox")
+
+[node name="HealthComponent" parent="." index="4"]
+max_health = 9

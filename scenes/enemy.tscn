@@ -1,67 +1,45 @@
 [gd_scene format=3 uid="uid://brqcsjo4rg7ls"]
 
-[ext_resource type="Script" uid="uid://tou6y4wupefx" path="res://scripts/enemy.gd" id="1_qi2p4"]
-[ext_resource type="Texture2D" uid="uid://bnrv5ee5a5p0r" path="res://sprites/boar.png" id="2_5uy6h"]
+[ext_resource type="Script" path="res://scripts/sword_skeleton.gd" id="1_skeleton"]
+[ext_resource type="SpriteFrames" path="res://sprites/enemies/sword_skeleton_frames.tres" id="2_frames"]
 [ext_resource type="Script" uid="uid://hap3v5dcihvt" path="res://scripts/health_component.gd" id="3_4ra3w"]
 [ext_resource type="PackedScene" uid="uid://csti1v3dgiu1u" path="res://scenes/status_effect_component.tscn" id="4_5uy6h"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_0cwf8"]
-size = Vector2(26, 12)
+size = Vector2(10, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4ra3w"]
-size = Vector2(39, 29)
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_md0e3"]
-radius = 64.0
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_4ra3w"]
-radius = 27.0
+size = Vector2(14, 23)
 
 [node name="Enemy" type="CharacterBody2D" unique_id=353923736 groups=["enemy"]]
+motion_mode = 1
 collision_layer = 2
-collision_mask = 6
-script = ExtResource("1_qi2p4")
+collision_mask = 3
+script = ExtResource("1_skeleton")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=187162669]
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("2_5uy6h")
-flip_h = true
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -9)
+sprite_frames = ExtResource("2_frames")
+animation = &"spawn"
 
 [node name="BodyCollisionShape" type="CollisionShape2D" parent="." unique_id=1455954465]
-position = Vector2(1, 11)
+position = Vector2(0, 3)
 shape = SubResource("RectangleShape2D_0cwf8")
 
 [node name="HurtBox" type="Area2D" parent="." unique_id=2080208520]
 collision_layer = 2
 collision_mask = 5
-metadata/_edit_group_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtBox" unique_id=1863621846]
-position = Vector2(1.5, 5.5)
+position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_4ra3w")
-debug_color = Color(0.7818304, 0.34878018, 0.6762263, 0.41960785)
-
-[node name="DetectionRadius" type="Area2D" parent="." unique_id=1706838399]
-metadata/_edit_group_ = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionRadius" unique_id=1181786764]
-shape = SubResource("CircleShape2D_md0e3")
-
-[node name="AttackRange" type="Area2D" parent="." unique_id=653893445]
-metadata/_edit_group_ = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackRange" unique_id=1748414641]
-shape = SubResource("CircleShape2D_4ra3w")
 
 [node name="HitCountResetTimer" type="Timer" parent="." unique_id=210750114]
 wait_time = 0.5
 one_shot = true
 
-[node name="AttackTimer" type="Timer" parent="." unique_id=1319109147]
-wait_time = 1.5
-
 [node name="HealthComponent" type="Node2D" parent="." unique_id=622271987]
 script = ExtResource("3_4ra3w")
-metadata/_custom_type_script = "uid://hap3v5dcihvt"
 
 [node name="StatusEffectComponent" parent="." unique_id=2054767214 instance=ExtResource("4_5uy6h")]
