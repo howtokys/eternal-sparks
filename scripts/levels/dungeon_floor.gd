@@ -10,6 +10,7 @@ enum Tiles { FOREST, ICE, MIXED }
 @export var opening_enemies: Array[PackedScene] = []
 @export var enemies: Array[PackedScene] = []
 @export var boss: PackedScene
+@export var arena: PackedScene
 @export var music: AudioStream
 @export var boss_music: AudioStream
 @export var shop_weapon: ShopItemData

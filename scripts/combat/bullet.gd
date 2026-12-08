@@ -13,6 +13,7 @@ var critical := false
 var target_position: Vector2
 var despawn_time: float = 2.0
 var element: String = ""
+var impact_tint := Color.WHITE
 var knockback: float = 0.0
 var _data: WeaponData
 var _is_staff_shot: bool = false
@@ -57,11 +58,18 @@ var data: WeaponData:
 		collision_shape.position = Vector2.ZERO
 		rectangle_shape.size = value.projectile_hitbox_size
 		if _is_staff_shot:
-			# Anchor the bolt's bright tip over the hitbox. The tapered tail is visual only.
-			sprite.material = STAFF_BOLT_MATERIAL
-			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			sprite.offset.x = 5.0 - float(projectile_texture.get_width()) / sprite.hframes * 0.5
-		sprite.scale = value.projectile_scale
+			set_magic_visual(projectile_texture, value.projectile_frames, value.projectile_scale)
+
+func set_magic_visual(texture: Texture2D, frames: int, visual_scale: Vector2) -> void:
+	var sprite := $Sprite2D as Sprite2D
+	sprite.texture = texture
+	sprite.hframes = maxi(frames, 1)
+	sprite.frame = 0
+	sprite.material = STAFF_BOLT_MATERIAL
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Anchor the bolt's bright tip over the hitbox. The tapered tail is visual only.
+	sprite.offset.x = 5.0 - float(texture.get_width()) / sprite.hframes * 0.5
+	sprite.scale = visual_scale
 
 func prepare_launch(origin: Vector2) -> void:
 	_launch_origin = origin
@@ -226,6 +234,7 @@ func _spawn_impact_burst(at: Vector2, body: Node2D = null) -> void:
 	room.add_child(spark)
 	spark.reset_physics_interpolation()
 	spark.play_projectile_impact(_data.id if _data else "", 0.022 if rifle_shot else 0.03)
+	spark.modulate = impact_tint
 	if critical and is_instance_valid(body) and body.is_in_group("enemy"):
 		spark.modulate = Color("#ffd359")
 		spark.scale = Vector2.ONE * 1.5

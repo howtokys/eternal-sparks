@@ -66,7 +66,7 @@ func audit_route(floor: Node2D) -> bool:
 				tiles[point_key(center + corner)] = true
 	var unit := floor.rooms[0].get_node("Player") as CharacterBody2D
 	var start := point_key(unit.get_node("CollisionShape2D").global_position)
-	var end := point_key(floor.boss_arena.global_position + Vector2(120,120))
+	var end := point_key(floor.boss_arena.get_node("BossSpawn").global_position)
 	var pending: Array[Vector2i] = [start]
 	var visited := {start: true}
 	var box := RectangleShape2D.new()
@@ -285,7 +285,7 @@ func run() -> void:
 			unit.tick_run_buffs(15)
 			check(unit.meteor_remaining == unit.METEOR_PERIOD, "campaign Meteor waits for an active fight")
 
-		await move_player(unit, floor.boss_arena.global_position + Vector2(115, 120))
+		await move_player(unit, floor.boss_arena.get_node("BossSpawn").global_position + Vector2(-42, 0))
 		var boss: CharacterBody2D = floor.floor_boss
 		var bar := floor.get_node("%BossHealth") as ProgressBar
 		check(bar.is_visible_in_tree() and boss.visible and boss.boss_name == expected_name,

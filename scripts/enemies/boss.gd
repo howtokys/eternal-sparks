@@ -5,6 +5,8 @@ enum Move { SWEEP, CHARGE, VOLLEY, STOMP, LEAP, QUAKE, CLAW, SPIT, BLIGHT }
 enum Stage { SPAWN, APPROACH, WINDUP, ACTIVE, RECOVERY }
 
 const BULLET := preload("res://scenes/combat/bullet.tscn")
+const KNIGHT_BOLT := preload("res://sprites/projectiles/storm_bolt.svg")
+const KNIGHT_FIRE := Color("#c694ff")
 const WINDUP := [0.48, 0.62, 0.55, 0.66, 0.78, 0.72, 0.43, 0.56, 0.72]
 const START_RANGE := [41.0, 108.0, 158.0, 53.0, 92.0, 120.0, 37.0, 115.0, 110.0]
 const LEAP_TIME := 0.44
@@ -20,6 +22,7 @@ const ATTACK_CUES := {
 @export var moves: Array[Move]
 @export var held_weapon: Texture2D
 @export var weapon_grip := Vector2(10.0, -8.0)
+@export var warning_outline := Color.TRANSPARENT
 
 var stage := Stage.SPAWN
 var attack: Move
@@ -76,7 +79,7 @@ func _update_held_weapon() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if defeated or stage != Stage.ACTIVE or status.has_effect(&"freeze"):
+	if defeated or stage != Stage.ACTIVE or is_frozen():
 		return
 	if attack == Move.CHARGE:
 		if not hit_player:
@@ -179,8 +182,8 @@ func _execute() -> void:
 				if offset.dot(direction) >= 0.0 and offset.dot(direction) <= 136.0 and absf(offset.cross(direction)) <= 17.0:
 					_hit_circle(target_position(), 1.0, 2)
 		Move.VOLLEY:
-			attack_effect(global_position + direction * 20.0, direction, &"flash", warning_color, 20.0)
-			_fire_spread(5, 0.16, 265, Color("#ffd482"))
+			attack_effect(global_position + direction * 20.0, direction, &"flash", KNIGHT_FIRE, 20.0)
+			_fire_spread(5, 0.16, 265, KNIGHT_FIRE, KNIGHT_BOLT)
 		Move.SPIT:
 			attack_effect(global_position + direction * 20.0, direction, &"flash", warning_color, 16.0)
 			_fire_spread(3, 0.26, 190, Color("#a1ed77"))
@@ -197,6 +200,15 @@ func weapon_damage_multiplier(element: String) -> float:
 		return 1.40
 	return 1.0
 
+func can_freeze_from_weapon() -> bool:
+	return false
+
+func chill_movement_scale() -> float:
+	return 0.88 if chill_stacks > 0 and stage == Stage.APPROACH else 1.0
+
+func weapon_push_scale(element: String) -> float:
+	return 0.0 if element == "frost" and stage in [Stage.WINDUP, Stage.ACTIVE] else 1.0
+
 func _run_attack(delta: float) -> void:
 	match attack:
 		Move.CHARGE:
@@ -209,7 +221,7 @@ func _run_attack(delta: float) -> void:
 			hazard_tick -= delta
 			if hazard_tick <= 0.0:
 				hazard_tick = 0.55
-				_hit_circle(mark, BLIGHT_RADIUS, 1)
+				_hit_circle(mark, BLIGHT_RADIUS, 1, true)
 			if left <= 0.0:
 				_recover()
 
@@ -225,16 +237,17 @@ func _hit_sector(radius: float, half_angle: float, amount: int) -> void:
 	if is_instance_valid(player) and direction.dot(origin.direction_to(target_position())) >= cos(half_angle):
 		_hit_circle(origin, radius, amount)
 
-func _hit_circle(center: Vector2, radius: float, amount: int) -> bool:
+func _hit_circle(center: Vector2, radius: float, amount: int, sight_from_center := false) -> bool:
 	if not is_instance_valid(player):
 		return false
 	var point := target_position()
-	if center.distance_squared_to(point) > radius * radius or not has_clear_path(point):
+	var sight_origin := center if sight_from_center else global_position
+	if center.distance_squared_to(point) > radius * radius or not navigation.clear_sight(sight_origin, point):
 		return false
 	player.take_damage(amount)
 	return true
 
-func _fire_spread(count: int, spread_step: float, shot_speed: int, tint: Color) -> void:
+func _fire_spread(count: int, spread_step: float, shot_speed: int, tint: Color, magic_texture: Texture2D = null) -> void:
 	var world := get_tree().current_scene
 	var muzzle := global_position + direction * 20.0
 	# A volley can clip the player with adjacent shots, especially at point-blank range.
@@ -250,7 +263,11 @@ func _fire_spread(count: int, spread_step: float, shot_speed: int, tint: Color) 
 		shot.target_position = ray
 		shot.position = world.to_local(muzzle) if world is Node2D else muzzle
 		shot.rotation = ray.angle() - (world.global_rotation if world is Node2D else 0.0)
-		shot.get_node("Sprite2D").modulate = tint
+		if magic_texture != null:
+			shot.set_magic_visual(magic_texture, 4, Vector2.ONE)
+			shot.impact_tint = tint
+		else:
+			shot.get_node("Sprite2D").modulate = tint
 		shot.prepare_launch(global_position)
 		world.add_child(shot)
 		shot.reset_physics_interpolation()
@@ -267,31 +284,38 @@ func _draw() -> void:
 		return
 	if stage == Stage.ACTIVE and attack == Move.BLIGHT:
 		draw_circle(to_local(mark), BLIGHT_RADIUS, Color(warning_color, 0.28))
+		if warning_outline.a > 0.0:
+			draw_arc(to_local(mark), BLIGHT_RADIUS, 0, TAU, 24, warning_outline, 4.0)
 		draw_arc(to_local(mark), BLIGHT_RADIUS, 0, TAU, 24, warning_color, 1.5)
 		return
 	if stage != Stage.WINDUP:
 		return
 	var color := windup_color(1.0 - left / WINDUP[attack])
+	if warning_outline.a > 0.0:
+		_draw_warning(Color(warning_outline, color.a), 4.0)
+	_draw_warning(color, 1.5)
+
+func _draw_warning(color: Color, width_px: float) -> void:
 	var start := to_local(origin)
 	var angle := direction.angle()
 	match attack:
 		Move.SWEEP, Move.CLAW:
 			var radius := 53.0 if attack == Move.SWEEP else 46.0
 			var half := 1.1 if attack == Move.SWEEP else 0.88
-			draw_arc(start, radius, angle - half, angle + half, 16, color, 1.5)
+			draw_arc(start, radius, angle - half, angle + half, 16, color, width_px)
 			for side in [-half, half]:
-				draw_line(start, start + direction.rotated(side) * radius, color, 1.0)
+				draw_line(start, start + direction.rotated(side) * radius, color, width_px)
 		Move.STOMP, Move.LEAP, Move.BLIGHT:
 			var center := start if attack == Move.STOMP else to_local(mark)
 			var radius := 59.0 if attack == Move.STOMP else (32.0 if attack == Move.LEAP else BLIGHT_RADIUS)
-			draw_arc(center, radius, 0, TAU, 24, color, 1.5)
+			draw_arc(center, radius, 0, TAU, 24, color, width_px)
 		Move.CHARGE, Move.QUAKE:
 			var width := direction.orthogonal() * (24.0 if attack == Move.CHARGE else 17.0)
 			var finish := start + direction * (104.0 if attack == Move.CHARGE else 136.0)
-			draw_polyline(PackedVector2Array([start-width, finish-width, finish+width, start+width]), color, 1.5)
+			draw_polyline(PackedVector2Array([start-width, finish-width, finish+width, start+width]), color, width_px)
 		Move.VOLLEY, Move.SPIT:
 			var count := 5 if attack == Move.VOLLEY else 3
 			var step := 0.16 if attack == Move.VOLLEY else 0.26
 			for index in count:
 				var ray := direction.rotated((index - (count-1)*0.5) * step)
-				draw_dashed_line(start + direction*20.0, start + direction*20.0 + ray*87.0, color, 1.0, 5.0)
+				draw_dashed_line(start + direction*20.0, start + direction*20.0 + ray*87.0, color, width_px, 5.0)

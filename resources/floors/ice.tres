@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/levels/dungeon_floor.gd" id="config"]
 [ext_resource type="PackedScene" path="res://scenes/actors/bosses/goblin_giant.tscn" id="boss"]
+[ext_resource type="PackedScene" path="res://scenes/levels/dungeon/goblin_giant_arena.tscn" id="arena"]
 [ext_resource type="AudioStream" path="res://sounds/music/ice.wav" id="music"]
 [ext_resource type="AudioStream" path="res://sounds/music/goblin_giant.wav" id="boss_music"]
 [ext_resource type="Resource" path="res://scripts/Shop/long_katana.tres" id="shop"]
@@ -23,6 +24,7 @@ branch_count = 5
 opening_enemies = Array[PackedScene]([ExtResource("snow_ape"), ExtResource("phantom"), ExtResource("enemy")])
 enemies = Array[PackedScene]([ExtResource("snow_ape"), ExtResource("phantom"), ExtResource("enemy"), ExtResource("gun_shark"), ExtResource("boar")])
 boss = ExtResource("boss")
+arena = ExtResource("arena")
 music = ExtResource("music")
 boss_music = ExtResource("boss_music")
 shop_weapon = ExtResource("shop")

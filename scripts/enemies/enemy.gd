@@ -5,8 +5,14 @@ const DAMAGE_NUMBER = preload("res://scenes/effects/damage_number.tscn")
 const SIGHT_MASK := 2
 const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 const RoomNavigation := preload("res://scripts/enemies/room_navigation.gd")
+const ELEMENT_CUE := preload("res://scripts/effects/enemy_element_cue.gd")
 const SEARCH_TIME := 5.0
 const ROAM_RADIUS := 26.0
+const BURN_DURATION := 2.7
+const BURN_INTERVAL := 1.0
+const CHILL_DURATION := 1.8
+const FREEZE_DURATION := 0.65
+const THAW_IMMUNITY := 1.6
 
 @export var move_speed := 42.0
 @export var sight_range := 96.0
@@ -28,7 +34,11 @@ var recent_damage := 0
 var active_label: Label
 var burn_left := 0.0
 var burn_tick := 0.0
-var slow_left := 0.0
+var chill_left := 0.0
+var chill_stacks := 0
+var freeze_left := 0.0
+var thaw_left := 0.0
+var element_cue: ELEMENT_CUE
 var hurt_left := 0.0
 var navigation: RoomNavigation
 var spawn_position: Vector2
@@ -51,6 +61,12 @@ func _ready() -> void:
 	health_component.died.connect(_on_died)
 	reset_timer.timeout.connect(_reset_hit_counter)
 	navigation = RoomNavigation.new(self, $BodyCollisionShape, SIGHT_MASK)
+	element_cue = ELEMENT_CUE.new()
+	element_cue.z_index = 4
+	element_cue.span = maxf(7.0, ($BodyCollisionShape.shape as RectangleShape2D).size.x * 0.5)
+	element_cue.hide()
+	add_child(element_cue)
+	element_cue.set_process(false)
 	spawn_position = global_position
 	roam_rng.seed = get_instance_id()
 	roam_wait = roam_rng.randf_range(0.3, 1.1)
@@ -64,15 +80,14 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as DungeonPlayer
 	hurt_left = move_toward(hurt_left, 0.0, delta)
-	if status.has_effect(&"freeze"):
+	if is_frozen():
 		velocity = Vector2.ZERO
 		knockback = Vector2.ZERO
 		sprite.pause()
 		return
 	velocity = Vector2.ZERO
 	_update_behavior(delta)
-	if slow_left > 0.0:
-		velocity *= 0.5
+	velocity *= chill_movement_scale()
 	velocity += knockback
 	knockback = knockback.move_toward(Vector2.ZERO, 480.0 * delta)
 	move_and_slide()
@@ -183,7 +198,7 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 func receive_weapon_hit(amount: int, element: String, source: Vector2, push := 0.0) -> void:
 	if defeated or not encounter_active or amount <= 0:
 		return
-	knockback += source.direction_to(global_position) * push
+	knockback += source.direction_to(global_position) * push * weapon_push_scale(element)
 	take_damage(maxi(1, roundi(amount * weapon_damage_multiplier(element))))
 	if defeated:
 		return
@@ -191,24 +206,65 @@ func receive_weapon_hit(amount: int, element: String, source: Vector2, push := 0
 		"burn":
 			if burn_left <= 0.0:
 				burn_tick = 0.65
-			burn_left = 2.7
+			burn_left = BURN_DURATION
 		"slow", "frost":
-			slow_left = 2.0
+			_apply_chill()
 		"storm":
 			knockback += source.direction_to(global_position) * 65.0
 			attack_effect(global_position, Vector2.RIGHT, &"ring", Color("#a4dcff"), 12.0)
+	_update_element_cue()
 
 func weapon_damage_multiplier(_element: String) -> float:
 	return 1.0
 
+func weapon_push_scale(_element: String) -> float:
+	return 1.0
+
+func can_freeze_from_weapon() -> bool:
+	return true
+
+func is_frozen() -> bool:
+	return freeze_left > 0.0 or status.has_effect(&"freeze")
+
+func chill_movement_scale() -> float:
+	return 1.0 - chill_stacks * 0.18
+
+func _apply_chill() -> void:
+	if freeze_left > 0.0 or thaw_left > 0.0:
+		return
+	chill_left = CHILL_DURATION
+	if not can_freeze_from_weapon():
+		chill_stacks = 1
+		return
+	chill_stacks += 1
+	if chill_stacks >= 3:
+		chill_stacks = 0
+		chill_left = 0.0
+		freeze_left = FREEZE_DURATION
+
 func _update_weapon_effects(delta: float) -> void:
 	if burn_left > 0.0:
-		burn_left -= delta
-		burn_tick -= delta
-		if burn_tick <= 0.0:
-			burn_tick = 1.0
+		burn_tick -= minf(burn_left, delta)
+		burn_left = move_toward(burn_left, 0.0, delta)
+		while burn_tick <= 0.0 and not defeated:
+			burn_tick += BURN_INTERVAL
+			element_cue.burn_flash = 0.18
 			take_damage(1)
-	slow_left = move_toward(slow_left, 0.0, delta)
+	chill_left = move_toward(chill_left, 0.0, delta)
+	if chill_left <= 0.0:
+		chill_stacks = 0
+	if freeze_left > 0.0:
+		freeze_left = move_toward(freeze_left, 0.0, delta)
+		if freeze_left <= 0.0:
+			thaw_left = THAW_IMMUNITY
+	else:
+		thaw_left = move_toward(thaw_left, 0.0, delta)
+	_update_element_cue()
+
+func _update_element_cue() -> void:
+	element_cue.position = sprite.position + Vector2(0, 7)
+	element_cue.show_effects(not defeated and burn_left > 0.0,
+		chill_stacks if not defeated else 0, not defeated and freeze_left > 0.0)
 
 func take_damage(amount: int) -> void:
 	if defeated or not encounter_active or amount <= 0:
@@ -231,6 +287,7 @@ func _on_died() -> void:
 	if defeated:
 		return
 	defeated = true
+	element_cue.hide()
 	remove_from_group("enemy")
 	set_physics_process(false)
 	set_deferred("collision_layer", 0)

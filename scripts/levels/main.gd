@@ -161,7 +161,8 @@ func generate() -> void:
 		_register_room(StringName("combat_%d" % (index + 1)), room, _combat_reward(index))
 		previous = room
 
-	boss_arena = spawn_corridor_and_room(previous, previous.get_node(NodePath(heading)), arena_scene)
+	var arena := config.arena if config.arena != null else arena_scene
+	boss_arena = spawn_corridor_and_room(previous, previous.get_node(NodePath(heading)), arena)
 	if boss_arena == null:
 		push_error("Could not place the boss arena.")
 		return

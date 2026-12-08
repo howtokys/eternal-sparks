@@ -17,7 +17,7 @@ boss_name = "Dark Knight"
 moves = Array[int]([0, 1, 2])
 warning_color = Color(0.75, 0.49, 1.0, 1)
 move_speed = 38.0
-sight_range = 240.0
+sight_range = 480.0
 held_weapon = ExtResource("4")
 weapon_grip = Vector2(12, -10)
 

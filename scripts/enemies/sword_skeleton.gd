@@ -4,8 +4,8 @@ enum Phase { SPAWNING, HUNTING, WINDUP, RECOVERY }
 
 @export var attack_range := 19.0
 @export var attack_damage := 1
-@export var windup_time := 0.38
-@export var recovery_time := 0.58
+@export var windup_time := 0.44
+@export var recovery_time := 0.66
 
 const SWING_HALF_ANGLE_COS := 0.5
 const SPAWN_TIME := 0.32
@@ -55,6 +55,7 @@ func _swing() -> void:
 	queue_redraw()
 	phase_left = recovery_time
 	animate(&"swing")
+	attack_effect(global_position, swing_direction, &"slash", warning_color, attack_range, acos(SWING_HALF_ANGLE_COS))
 	if not is_instance_valid(player):
 		return
 	var point := target_position()
