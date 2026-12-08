@@ -92,6 +92,9 @@ fill_to = Vector2(1, 0.5)
 [sub_resource type="CircleShape2D" id="greet_range"]
 radius = 49.0
 
+[sub_resource type="RectangleShape2D" id="trader_footprint"]
+size = Vector2(16, 10)
+
 [node name="MysteriousShopRoom" unique_id=233590515 instance=ExtResource("base")]
 
 [node name="Dungeon" parent="." index="1"]
@@ -150,6 +153,15 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
 text = "All gifts take."
 horizontal_alignment = 1
+
+[node name="MerchantBody" type="StaticBody2D" parent="MysteriousTrader" index="3"]
+position = Vector2(0, 26)
+scale = Vector2(2, 2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="MysteriousTrader/MerchantBody" index="0"]
+shape = SubResource("trader_footprint")
 
 [node name="SpikePedestal" parent="." index="9" unique_id=1790444281 instance=ExtResource("stand")]
 position = Vector2(88, 102)

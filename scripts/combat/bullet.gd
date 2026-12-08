@@ -95,24 +95,33 @@ func _physics_process(delta: float) -> void:
 	if is_queued_for_deletion():
 		return
 	if _launch_origin.is_finite():
-		var obstruction := _find_wall(_launch_origin, global_position)
+		var obstruction := _trace_path(_launch_origin, global_position, not hostile)
 		_launch_origin = Vector2.INF
 		if not obstruction.is_empty():
-			Audio.play_cue(Audio.Cue.STONE_IMPACT, obstruction.position, -13.0)
-			_spawn_impact_burst(obstruction.position)
-			queue_free()
+			if not obstruction.collider is Area2D:
+				Audio.play_cue(Audio.Cue.STONE_IMPACT, obstruction.position, -13.0)
+				_spawn_impact_burst(obstruction.position)
+				queue_free()
+				return
+			global_position = obstruction.position
+			var target: Node2D = obstruction.collider.get_parent()
+			if target is DungeonEnemy:
+				target.receive_bullet_hit(self)
+			elif claim_target_hit(target):
+				target.break_from_impact()
+		launch_cleared.emit()
+		if is_queued_for_deletion():
 			return
 		reset_physics_interpolation()
 		monitoring = true
 		monitorable = true
 		show()
-		launch_cleared.emit()
 		# Give hurtboxes a physics step to register targets already overlapping the muzzle.
 		return
 
 	var step := target_position * speed * delta
 	_last_step = step.length()
-	var hit := _find_wall(global_position, global_position + step)
+	var hit := _trace_path(global_position, global_position + step)
 	if hit.is_empty():
 		global_position += step
 		return
@@ -127,17 +136,22 @@ func _physics_process(delta: float) -> void:
 	global_position = hit.position + Vector2(hit.normal) * 0.05
 	bounces_left -= 1
 
-func _find_wall(from: Vector2, to: Vector2) -> Dictionary:
+func _trace_path(from: Vector2, to: Vector2, include_targets := false) -> Dictionary:
 	if from.is_equal_approx(to):
 		return {}
 	var query := PhysicsRayQueryParameters2D.create(from, to, 2)
 	query.hit_from_inside = true
+	query.collide_with_areas = include_targets
 	var space := get_world_2d().direct_space_state
 	var excluded: Array[RID] = []
 	while true:
 		var hit := space.intersect_ray(query)
 		if hit.is_empty() or _is_wall(hit.collider):
 			return hit
+		if hit.collider is Area2D:
+			var target: Node = hit.collider.get_parent()
+			if target.is_in_group("crate") or (target is DungeonEnemy and target.encounter_active and not target.defeated):
+				return hit
 		# Crates and enemies also use layer 2. Their hurtboxes still own damage.
 		excluded.append(hit.rid)
 		query.exclude = excluded

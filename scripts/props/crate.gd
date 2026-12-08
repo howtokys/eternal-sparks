@@ -21,23 +21,19 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 		
 	if area is Bullet:
 		if area.claim_target_hit():
-			call_deferred("_break_crate", area)
+			_break_crate.call_deferred(area.target_position.normalized())
+	elif area is WeaponHitbox:
+		if area.claim_target_hit(self):
+			break_from_impact()
 	elif area.is_in_group("enemy_attack"):
-		call_deferred("_break_crate", area)
+		_break_crate.call_deferred(global_position.direction_to(area.global_position))
 
 
-func _break_crate(area: Area2D) -> void:
+func _break_crate(hit_direction: Vector2) -> void:
 	if is_broken:		
 		return
 	is_broken = true
 	Audio.play_world_sfx(BREAK_SOUND, global_position, randf_range(0.92, 1.08))
-	
-	# Get the direction the bullet was moving
-	var hit_direction := Vector2.RIGHT
-	if area is Bullet:
-		hit_direction = area.target_position.normalized()
-	elif area and area.global_position != global_position:
-		hit_direction = global_position.direction_to(area.global_position)
 	
 	collision.set_deferred("disabled", true)
 	hurt_box.set_deferred("monitoring", false)
@@ -67,9 +63,6 @@ func _break_crate(area: Area2D) -> void:
 		debris.reset_physics_interpolation()
 		debris.visible = true
 	
-	if area is Bullet and is_instance_valid(area):
-		area.queue_free()
-	
 	CRATE_LOOT.drop_at(self, sprite_2d.global_position, possible_loot)
 	GlobalData.drop_money(global_position, 0.03) #3%
 	GlobalData.request_save()
@@ -79,4 +72,4 @@ func _break_crate(area: Area2D) -> void:
 func break_from_impact() -> void:
 	if is_broken:
 		return
-	_break_crate(null)
+	_break_crate.call_deferred(Vector2.RIGHT)

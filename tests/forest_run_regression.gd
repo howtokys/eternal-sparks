@@ -210,9 +210,18 @@ func run() -> void:
 	check(trader != null and not floor.shop_door.is_closed, "the last wave unlocks the side room and its trader")
 	if trader != null:
 		await physics_frame
-		check(not shop_entrance_is_blocked(floor, shop_entrance(floor)) and audit_route(floor, trader.global_position),
-			"the opened doorway has a continuous walkable route into the shop")
-		await move_player(unit, trader.global_position + Vector2(0, 8))
+		check(not shop_entrance_is_blocked(floor, shop_entrance(floor)) and audit_route(floor, trader.global_position + Vector2(0, 18)),
+			"the opened doorway has a continuous walkable route to the trader's counter")
+		var body := trader.get_node("MerchantBody") as StaticBody2D
+		var feet := unit.get_node("CollisionShape2D") as CollisionShape2D
+		await move_player(unit, unit.global_position + body.global_position + Vector2(0, 28) - feet.global_position)
+		Input.action_press(&"move_up")
+		for step in 19:
+			await physics_frame
+		Input.action_release(&"move_up")
+		var contact := unit.get_last_slide_collision()
+		check(contact != null and contact.get_collider() == body and feet.global_position.y > body.global_position.y,
+			"walking toward the trader stops at their collision body")
 		var before_shop := unit.global_position
 		await interact()
 		check(paused and is_instance_valid(floor.shop_menu) and floor.shop_menu.visible, "trader opens the existing shop panel")

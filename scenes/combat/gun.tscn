@@ -12,6 +12,9 @@ shader = ExtResource("1_gp1hk")
 [sub_resource type="CircleShape2D" id="RectangleShape2D_attack"]
 radius = 1.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_close"]
+size = Vector2(19, 16)
+
 [node name="Gun" type="Sprite2D" unique_id=1295489834]
 physics_interpolation_mode = 2
 material = SubResource("ShaderMaterial_8iju2")
@@ -33,3 +36,6 @@ metadata/_edit_group_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" unique_id=1970122960]
 shape = SubResource("RectangleShape2D_attack")
+
+[node name="CloseShape" type="CollisionShape2D" parent="AttackHitbox"]
+shape = SubResource("RectangleShape2D_close")

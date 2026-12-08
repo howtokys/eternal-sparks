@@ -304,15 +304,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			close_strike_aim = get_canvas_transform().affine_inverse() * event.position
 		get_viewport().set_input_as_handled()
 
-func enemy_at_muzzle(direction: Vector2) -> bool:
-	var center: Vector2 = $CollisionShape2D.global_position
-	for node in get_tree().get_nodes_in_group("enemy"):
-		var enemy := node as DungeonEnemy
-		if enemy != null and enemy.presses_player_body($CollisionShape2D):
-			if center.direction_to(enemy.global_position).dot(direction) >= -0.15:
-				return true
-	return false
-
 func _close_strike(aim: Vector2) -> void:
 	if close_strike_cooldown > 0.0 or health_component.current_health <= 0:
 		return
@@ -330,13 +321,26 @@ func _close_strike(aim: Vector2) -> void:
 	ATTACK_SWEEP.spawn(get_tree().current_scene, center, direction, &"slash", Color("#e5e1c9"), 25.0, 1.5)
 	if buff_manager.get_buff_level(&"reflect") > 0:
 		_reflect_close_projectiles(center, direction)
+	var enemies: Array[RID] = []
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as DungeonEnemy
 		if enemy == null:
 			continue
+		enemies.append(enemy.get_rid())
 		var offset := enemy.global_position - center
 		if offset.length_squared() <= CLOSE_STRIKE_RANGE * CLOSE_STRIKE_RANGE and offset.normalized().dot(direction) >= -0.10 and enemy.has_clear_path(center):
 			enemy.receive_weapon_hit(2, "", center, 95.0)
+
+	var space := get_world_2d().direct_space_state
+	for node in get_tree().get_nodes_in_group("crate"):
+		var crate := node as StaticBody2D
+		var offset := crate.global_position - center
+		if offset.length_squared() > CLOSE_STRIKE_RANGE * CLOSE_STRIKE_RANGE or offset.normalized().dot(direction) < -0.10:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(center, crate.global_position, collision_mask, enemies)
+		ray.hit_from_inside = true
+		if space.intersect_ray(ray).get("collider") == crate:
+			crate.break_from_impact()
 
 func _reflect_close_projectiles(center: Vector2, direction: Vector2) -> void:
 	var circle := CircleShape2D.new()

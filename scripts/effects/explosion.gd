@@ -21,15 +21,13 @@ func _ready() -> void:
 		_hit_body(body)
 
 func _hit_body(body: Node2D) -> void:
-	print("[Explosion] Hit: ", body.name, " | Groups: ", body.get_groups())
-	
 	if body.has_method("take_damage"):
 		body.take_damage(explosion_damage)
 	
 	if body.is_in_group("player") or body.is_in_group("enemy"):
 		var component = body.get_node_or_null("StatusEffectComponent")
 		if component and status_effect:
-			component.apply_effect(status_effect, self)
+			component.apply_effect(status_effect)
 	
 	if body.is_in_group("crate") and body.has_method("break_from_impact"):
 		body.break_from_impact()

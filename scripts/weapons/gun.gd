@@ -3,6 +3,7 @@ extends Sprite2D
 
 @onready var marker_2d: Marker2D = $Marker2D
 @onready var attack_hitbox: WeaponHitbox = $AttackHitbox
+@onready var close_attack_shape: CollisionShape2D = $AttackHitbox/CloseShape
 @onready var player: Node2D = $".."
 @onready var player_collision: CollisionShape2D = $"../CollisionShape2D"
 const BULLET = preload("uid://bjlscu3tlwgwo")
@@ -146,9 +147,14 @@ func _process(delta: float) -> void:
 		burst_cooldown_remaining = maxf(burst_cooldown_remaining - delta, 0.0)
 
 	_aim_at(get_global_mouse_position())
+	var aim_angle := global_rotation
 	_update_attack_cycle(delta)
 	rotation += swing_rotation_offset
 	position = base_position + Vector2.RIGHT.rotated(rotation) * (poke_position_offset - recoil_offset)
+	if attack_hitbox.monitoring:
+		# Keep the inner hit shape at the player's body during swings and thrusts.
+		var center := player_collision.global_position + Vector2.from_angle(aim_angle) * 6.0
+		close_attack_shape.global_transform = Transform2D(aim_angle, center)
 	_update_hammer_shockwave()
 
 	if burst_shots_left > 0:
@@ -177,9 +183,6 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	var damage_tick := cooldown_remaining <= 0.0
-	if player.enemy_at_muzzle(global_transform.x.normalized()):
-		_stop_laser_beam()
-		return
 	if damage_tick:
 		if not player.use_mana(data.mana_cost):
 			_stop_laser_beam()
@@ -197,7 +200,7 @@ func _physics_process(_delta: float) -> void:
 		laser_beam.start_sound(data.fire_sound)
 	var muzzle := marker_2d.global_position
 	var direction := global_transform.x.normalized()
-	laser_beam.trace(muzzle - direction * marker_2d.position.x, muzzle, direction, data, damage_tick)
+	laser_beam.trace(player_collision.global_position, muzzle, direction, data, damage_tick)
 	if starting_beam:
 		laser_beam.reset_physics_interpolation()
 
@@ -289,7 +292,7 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 		if not bypass_cooldown:
 			return false
 
-	if player.enemy_at_muzzle(global_transform.x.normalized()) or not player.use_mana(data.mana_cost):
+	if not player.use_mana(data.mana_cost):
 		return false
 
 	var gain := -4.0 if data.id in ["pistol", "shotgun", "auto_rifle"] else 0.0
