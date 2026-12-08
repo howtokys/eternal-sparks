@@ -7,13 +7,8 @@
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
 
-[node name="PauseLayer" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-z_index = 1
+[node name="PauseLayer" type="CanvasLayer" parent="."]
+layer = 3
 
 [node name="PauseScene" parent="PauseLayer" instance=ExtResource("pause")]
 visible = false

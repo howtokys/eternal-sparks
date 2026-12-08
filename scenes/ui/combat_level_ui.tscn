@@ -6,4 +6,3 @@
 [node name="LevelUI" instance=ExtResource("ui")]
 
 [node name="BuffSelection" parent="PauseLayer" instance=ExtResource("picker")]
-layout_mode = 3

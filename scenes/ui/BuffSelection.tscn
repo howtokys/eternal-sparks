@@ -6,6 +6,7 @@
 [ext_resource type="AtlasTexture" path="res://sprites/ui/frames/gold_panel.tres" id="gold_frame"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
+[ext_resource type="Script" path="res://scripts/ui/choice_panel_layout.gd" id="layout"]
 
 [sub_resource type="StyleBoxTexture" id="panel"]
 texture = ExtResource("gold_frame")
@@ -42,6 +43,7 @@ color = Color(0.065, 0.05, 0.09, 0.68)
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+script = ExtResource("layout")
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 mouse_filter = 2

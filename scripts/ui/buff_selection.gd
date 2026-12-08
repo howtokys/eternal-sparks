@@ -34,8 +34,11 @@ func _ready() -> void:
 		queue_free()
 		return
 
+	var is_web := OS.has_feature("web")
 	for buff in choices:
 		var card := CARD.instantiate() as Button
+		if is_web:
+			card.custom_minimum_size.y = 208
 		cards.add_child(card)
 		var level := manager.get_buff_level(buff.buff_id)
 		card.get_node("Content/Icon").texture = buff.buff_icon
