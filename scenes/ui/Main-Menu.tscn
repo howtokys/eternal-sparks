@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="settings"]
 [ext_resource type="Script" path="res://scripts/ui/wardrobe.gd" id="wardrobe"]
 [ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="font"]
-[ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
+[ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://sprites/ui/backgrounds/main_menu_background.jpg" id="art"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
 [ext_resource type="Texture2D" path="res://sprites/hud/icons/gem.png" id="gem"]
