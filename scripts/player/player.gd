@@ -12,14 +12,14 @@ const MINIMUM_SHIELD := 1
 const MINIMUM_MANA := 50
 const LEGACY_BASE_MANA := 200.0
 const LEGACY_BASE_SHIELD := 5
-const MANA_REGEN_DELAY := 0.75
+const MANA_REGEN_DELAY := 1.0
 const CAMPAIGN_MANA_REGEN_DELAY := 0.7
 const CLOSE_STRIKE_COOLDOWN := 0.55
 const METEOR_KILL_ACCELERATION := 3.0
 const CLOSE_STRIKE_RANGE := 26.0
 const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 
-const SPEED = 175.0
+const SPEED = 125.0
 const PICKUP = preload("uid://ddfou1e6ljx0n")
 const WEAPON_ITEM_DATA := {
 	"pistol": preload("res://resources/loot/Chest_loot/weapon_pistol.tres"),
@@ -75,15 +75,15 @@ var dual_wield_active := false
 var dual_wield_time_left := 0.0
 var dual_wield_cooldown := 0.0
 const DUAL_WIELD_DURATION := 8.0
-const DUAL_WIELD_COOLDOWN := 15.0
-const DUAL_WIELD_MANA_COST := 20.0
+const DUAL_WIELD_COOLDOWN := 14.0
+const DUAL_WIELD_MANA_COST := 0.0
 
 func _ready() -> void:
 	$AnimatedSprite2D.set_character_frames(PlayerProfile.equipped_frames())
 	if uses_combat_economy:
 		max_shield = 3
-		max_mana = 60.0
-		mana_regen_rate = 4.0
+		max_mana = 100.0
+		mana_regen_rate = 1.0
 		shield_recharge_delay = 2.25
 		shield_recharge_interval = 0.9
 	GlobalData.player = self
@@ -152,7 +152,6 @@ func _ready() -> void:
 	add_child(offhand)
 	offhand.visible = false
 	offhand.process_mode = Node.PROCESS_MODE_DISABLED
-
 
 func _exit_tree() -> void:
 	if GlobalData.player == self:
@@ -245,7 +244,21 @@ func _process(delta: float) -> void:
 				
 	if dual_wield_cooldown > 0.0:
 		dual_wield_cooldown = maxf(dual_wield_cooldown - delta, 0.0)
-		
+
+		var icon := get_tree().root.find_child("DualWieldIcon", true, false) as TextureButton
+		if icon:
+			if dual_wield_active:
+				icon.modulate = Color(1.3, 1.3, 0.7)
+				icon.disabled = false
+			elif dual_wield_cooldown > 0.0:
+				var ratio := 1.0 - (dual_wield_cooldown / DUAL_WIELD_COOLDOWN)
+				icon.modulate = Color(1.0, 1.0, 1.0, 0.35 + ratio * 0.65)
+				icon.disabled = true
+			else:
+				icon.modulate = Color.WHITE
+				icon.disabled = false
+			icon.progress = 1.0 - (dual_wield_cooldown / DUAL_WIELD_COOLDOWN) if dual_wield_cooldown > 0 else 1.0
+			icon.is_active = dual_wield_active
 	var regen_time := maxf(delta - mana_regen_delay, 0.0)
 	mana_regen_delay = maxf(mana_regen_delay - delta, 0.0)
 	if regen_time > 0.0 and current_mana < max_mana:

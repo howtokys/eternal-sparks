@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cbwih72dt80b7"]
 
-[ext_resource type="Script" path="res://tests/shop_regression.gd" id="runner"]
+[ext_resource type="Script" uid="uid://gba7w5eybve1" path="res://tests/shop_regression.gd" id="runner"]
 
-[node name="ShopRegression" type="Node"]
+[node name="ShopRegression" type="Node" unique_id=714643368]
 
-[node name="Runner" type="Node" parent="."]
+[node name="Runner" type="Node" parent="." unique_id=1367620735]
 script = ExtResource("runner")

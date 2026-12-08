@@ -25,6 +25,7 @@ size = Vector2(13, 22)
 z_index = 1
 collision_mask = 2
 script = ExtResource("1_7xf34")
+mana_regen_rate = 0.5
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1338463026]
 process_priority = 1
