@@ -7,6 +7,7 @@ extends Area2D
 
 var direction: Vector2 = Vector2.RIGHT
 var has_hit: bool = false
+var flight_time_left := 1.0
 
 func _ready() -> void:
 	animated_sprite_2d.play("fly")
@@ -14,6 +15,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if has_hit:
+		return
+	flight_time_left -= delta
+	if flight_time_left <= 0.0:
+		queue_free()
 		return
 	position += direction * speed * delta
 
@@ -36,7 +41,7 @@ func _apply_hit(body: Node2D) -> void:
 	if body.is_in_group("player") or body.is_in_group("enemy"):
 		var component = body.get_node_or_null("StatusEffectComponent")
 		if component and status_effect:
-			component.apply_effect(status_effect, self)
+			component.apply_effect(status_effect)
 
 	_explode()
 func _explode() -> void:

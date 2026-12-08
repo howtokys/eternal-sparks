@@ -15,10 +15,13 @@ func _ready() -> void:
 func _on_hurt_box_area_entered(area: Area2D) -> void:
 	if is_broken:
 		return
-	if area is Bullet and area.claim_target_hit():
-		call_deferred("_explode", area)
+	if area is Bullet:
+		if area.claim_target_hit():
+			break_from_impact()
+	elif area is WeaponHitbox and area.claim_target_hit(self):
+		break_from_impact()
 
-func _explode(area: Area2D) -> void:
+func _explode() -> void:
 	if is_broken:
 		return
 	is_broken = true
@@ -28,20 +31,15 @@ func _explode(area: Area2D) -> void:
 	hurt_box.set_deferred("collision_layer", 0)
 	sprite_2d.hide()
 	
-	#explosion
-	var explosion = EXPLOSION.instantiate()
-	explosion.visible = false
-	get_tree().current_scene.add_child(explosion)
+	var explosion := EXPLOSION.instantiate() as Area2D
+	if status_effect != null:
+		explosion.status_effect = status_effect
 	explosion.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	explosion.global_position = global_position
+	var room := get_tree().current_scene
+	explosion.position = room.to_local(global_position) if room is Node2D else global_position
+	room.add_child(explosion)
 	explosion.reset_physics_interpolation()
 	GlobalData.request_save()
-	
-	await get_tree().process_frame
-	explosion.visible = true
-	
-	if is_instance_valid(area):
-		area.queue_free()
 	
 	await get_tree().create_timer(0.1).timeout
 	queue_free()
@@ -49,4 +47,4 @@ func _explode(area: Area2D) -> void:
 func break_from_impact() -> void:
 	if is_broken:
 		return
-	_explode(null)
+	_explode.call_deferred()

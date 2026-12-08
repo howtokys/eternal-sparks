@@ -228,7 +228,7 @@ func _draw_map(inner: Rect2, origin: Vector2, tile_size: float, show_enemies: bo
 				_draw_dot(marker, 2.0, CHEST_COLOR)
 	if show_enemies:
 		_draw_enemies(marker_bounds, origin, tile_size)
-	_draw_traders(inner.grow(-6.0), origin, tile_size)
+	_draw_traders(marker_bounds, origin, tile_size)
 
 func _draw_traders(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> void:
 	for node in get_tree().get_nodes_in_group(&"minimap_trader"):
@@ -237,9 +237,12 @@ func _draw_traders(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> v
 			continue
 		var marker := (origin + _map_position(trader.global_position) * tile_size).round()
 		if marker_bounds.has_point(marker):
-			draw_rect(Rect2(marker - Vector2(5, 5), Vector2(11, 11)), MARKER_OUTLINE)
-			draw_rect(Rect2(marker + Vector2(-3, -3), Vector2(7, 2)), LABEL_COLOR)
-			draw_rect(Rect2(marker + Vector2(-1, -1), Vector2(3, 5)), LABEL_COLOR)
+			# A striped awning and counter, shared by both map views.
+			draw_rect(Rect2(marker - Vector2(4, 4), Vector2(9, 8)), MARKER_OUTLINE)
+			draw_rect(Rect2(marker + Vector2(-3, -3), Vector2(7, 3)), CHEST_COLOR)
+			for stripe in [-2, 1]:
+				draw_rect(Rect2(marker + Vector2(stripe, -3), Vector2(1, 3)), Color("#c48a4b"))
+			draw_rect(Rect2(marker + Vector2(-2, 1), Vector2(5, 2)), LABEL_COLOR)
 
 func _draw_enemies(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> void:
 	for node in get_tree().get_nodes_in_group("enemy"):

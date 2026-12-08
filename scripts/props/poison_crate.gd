@@ -15,38 +15,30 @@ func _ready() -> void:
 func _on_hurt_box_area_entered(area: Area2D) -> void:
 	if is_broken:
 		return
-	if area is Bullet and area.claim_target_hit():
-		call_deferred("_break_crate", area)
+	if area is Bullet:
+		if area.claim_target_hit():
+			break_from_impact()
+	elif area is WeaponHitbox and area.claim_target_hit(self):
+		break_from_impact()
 
-func _break_crate(area: Area2D) -> void:
+func _break_crate() -> void:
 	if is_broken:
 		return
 	is_broken = true
 	Audio.play_world_sfx(BREAK_SOUND, global_position, randf_range(0.95, 1.05))
-	
-	var hit_direction = Vector2.RIGHT
-	if area and "target_position" in area:
-		hit_direction = area.target_position.normalized()
 	
 	collision.set_deferred("disabled", true)
 	hurt_box.set_deferred("monitoring", false)
 	hurt_box.set_deferred("collision_layer", 0)
 	sprite_2d.hide()
 	
-	var gas = GAS_CLOUD.instantiate()
-	gas.visible = false
-	get_tree().current_scene.add_child(gas)
-	
+	var gas := GAS_CLOUD.instantiate() as Area2D
 	gas.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	gas.global_position = global_position
+	var room := get_tree().current_scene
+	gas.position = room.to_local(global_position) if room is Node2D else global_position
+	room.add_child(gas)
 	gas.reset_physics_interpolation()
 	GlobalData.request_save()
-	
-	await get_tree().process_frame
-	gas.visible = true
-	
-	if is_instance_valid(area):
-		area.queue_free()
 	
 	await get_tree().create_timer(0.1).timeout
 	queue_free()
@@ -54,4 +46,4 @@ func _break_crate(area: Area2D) -> void:
 func break_from_impact() -> void:
 	if is_broken:
 		return
-	_break_crate(null)
+	_break_crate.call_deferred()

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/trap_combat_regression.gd" id="1_test"]
+
+[node name="TrapCombatRegression" type="Node"]
+script = ExtResource("1_test")

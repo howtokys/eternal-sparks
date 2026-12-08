@@ -2,7 +2,7 @@
 
 ![Eternal Sparks main menu artwork](sprites/ui/backgrounds/main_menu_background.jpg)
 
-**[Play Eternal Sparks in your browser](https://golden-kulfi-7907c5.netlify.app/)**
+**[Play Eternal Sparks in your browser](https://quiet-beignet-efc4b9.netlify.app)**
 
 Eternal Sparks is a pixel-art action roguelike. Fight through three procedurally arranged floors, build a loadout as you go, and defeat the Dark Knight, Goblin Giant, and Zombie Man.
 

@@ -45,10 +45,15 @@ func stop() -> void:
 
 func trace(origin: Vector2, muzzle: Vector2, direction: Vector2, weapon: WeaponData, damage_tick: bool) -> void:
 	var limit := muzzle + direction * weapon.range_px
-	var query := PhysicsRayQueryParameters2D.create(origin, limit, TARGET_MASK)
+	var query := PhysicsRayQueryParameters2D.create(origin, muzzle, TARGET_MASK)
 	query.collide_with_areas = true
 	query.hit_from_inside = true
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	var space := get_world_2d().direct_space_state
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		query.from = muzzle
+		query.to = limit
+		hit = space.intersect_ray(query)
 	has_contact = not hit.is_empty()
 	var contact: Vector2 = hit.position if has_contact else limit
 	var blocked_before_muzzle := (contact - muzzle).dot(direction) < 0.0

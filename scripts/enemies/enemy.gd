@@ -164,16 +164,6 @@ func face(direction: Vector2) -> void:
 func animate(motion: StringName) -> void:
 	sprite.play(&"hurt" if hurt_left > 0.0 and motion in [&"idle", &"walk"] else motion)
 
-func presses_player_body(player_shape: CollisionShape2D) -> bool:
-	if not encounter_active:
-		return false
-	var body := $BodyCollisionShape as CollisionShape2D
-	var enemy_box := body.shape as RectangleShape2D
-	var player_box := player_shape.shape as RectangleShape2D
-	var reach := (enemy_box.size * body.global_scale.abs() + player_box.size * player_shape.global_scale.abs()) * 0.5
-	var separation := (body.global_position - player_shape.global_position).abs()
-	return separation.x <= reach.x + 1.5 and separation.y <= reach.y + 1.5
-
 func attack_effect(point: Vector2, bearing: Vector2, style: StringName, color: Color, reach: float, half_angle := 1.0) -> void:
 	ATTACK_SWEEP.spawn(get_tree().current_scene, point, bearing, style, color, reach, half_angle)
 
@@ -186,8 +176,8 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 	if defeated:
 		return
 	if area is Bullet:
-		if not area.hit_enemy(self):
-			return
+		receive_bullet_hit(area)
+		return
 	elif area is WeaponHitbox:
 		if not area.claim_target_hit(self):
 			return
@@ -197,6 +187,10 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 	var element: String = area.element if "element" in area else ""
 	var push: float = area.knockback if "knockback" in area else 0.0
 	receive_weapon_hit(area.damage, element, area.global_position, push)
+
+func receive_bullet_hit(bullet: Bullet) -> void:
+	if bullet.hit_enemy(self):
+		receive_weapon_hit(bullet.damage, bullet.element, bullet.global_position, bullet.knockback)
 
 func receive_weapon_hit(amount: int, element: String, source: Vector2, push := 0.0) -> void:
 	if defeated or not encounter_active or amount <= 0:

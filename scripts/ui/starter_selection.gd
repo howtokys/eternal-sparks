@@ -20,10 +20,13 @@ var selected := false
 func _ready() -> void:
 	%Title.text = "Choose a starting weapon"
 	var cards: HBoxContainer = %Cards
+	var compact := OS.has_feature("web")
 	for index in OPTIONS.size():
 		var weapon := OPTIONS[index]
-		var description := _describe_weapon(weapon)
+		var description := _describe_weapon(weapon, compact)
 		var card := CARD.instantiate() as Button
+		if compact:
+			card.custom_minimum_size = Vector2(142, 162)
 		cards.add_child(card)
 		var icon := card.get_node("Content/Icon") as TextureRect
 		var cropped := AtlasTexture.new()
@@ -46,8 +49,10 @@ func _ready() -> void:
 	get_tree().paused = true
 	cards.get_child(0).grab_focus.call_deferred()
 
-func _describe_weapon(weapon: WeaponData) -> String:
+func _describe_weapon(weapon: WeaponData, compact: bool) -> String:
 	var description: String = DESCRIPTIONS.get(weapon.id, "")
+	if compact and weapon.id == "spear":
+		description = "Long-reaching thrusts."
 	var tuning: Dictionary = Weapon.CAMPAIGN_TUNING.get(weapon.id, {})
 	var mana_cost: float = tuning.get("mana_cost", weapon.mana_cost)
 	if mana_cost == 0:
