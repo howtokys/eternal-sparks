@@ -3,7 +3,7 @@ extends SceneTree
 ## Add -- --rebuild-tilesets only when the forest tile definitions need to be recaptured.
 
 const FOREST_ATLAS := "res://sprites/tilesets/Forest_titlesset.png"
-const FOREST_ROOM := "res://scenes/First_Room.tscn"
+const FOREST_ROOM := "res://scenes/levels/First_Room.tscn"
 const ICE_ATLAS := "res://sprites/tilesets/Ice_tileset.png"
 const ICE_FLOOR := "res://sprites/tilesets/ice_floor_tiles.tres"
 const ICE_WALLS := "res://sprites/tilesets/ice_wall_tiles.tres"
@@ -152,6 +152,7 @@ func _draw_walls(ice: Image) -> void:
 	_stamp(ice, foliage + Vector2i(0, 1), ICE_MASONRY)
 
 	# Preserve the masonry frames. Replace moss along their edges with ice.
+	var base_strip := Rect2i(foliage + Vector2i(0, 24), Vector2i(TILE_SIZE, 8))
 	for column in [22, 26]:
 		var origin := Vector2i(column, 6) * TILE_SIZE
 		for y in range(2 * TILE_SIZE):
@@ -162,6 +163,8 @@ func _draw_walls(ice: Image) -> void:
 					_paint(ice, pixel, INKS["c"] if color.g > 0.42 else INKS["d"])
 		_stamp(ice, origin + Vector2i(1, 1), EDGE_FROST, column == 26)
 		_stamp(ice, origin + Vector2i(4, 14), WALL_CHIP, column != 26)
+		# Continue the blue base under the framed wall faces.
+		ice.blit_rect(ice, base_strip, origin + Vector2i(0, 24))
 
 	var interior_wall := Vector2i(13, 6) * TILE_SIZE
 	_stamp(ice, interior_wall + Vector2i(1, 1), EDGE_FROST, true)

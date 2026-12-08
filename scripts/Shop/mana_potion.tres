@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ShopItemData" format=3]
+[gd_resource type="Resource" script_class="ShopItemData" format=3 uid="uid://b1ch6p1ep63kk"]
 
-[ext_resource type="Script" path="res://scripts/shop_item_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://sprites/Mana_potion.png" id="2"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c5rn3o2lnulfi" path="res://sprites/items/Mana_potion.png" id="2"]
 
 [resource]
 script = ExtResource("1")

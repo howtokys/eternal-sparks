@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bavq0ca3lhwmx"
+
+[deps]
+
+files=["res://tests/forest_combat_measurements.seed.translation", "res://tests/forest_combat_measurements.room.translation", "res://tests/forest_combat_measurements.weapon.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.outcome.translation", "res://tests/forest_combat_measurements.seconds.translation", "res://tests/forest_combat_measurements.damage.translation", "res://tests/forest_combat_measurements.mana.translation", "res://tests/forest_combat_measurements.empty.translation", "res://tests/forest_combat_measurements.mana.translation"]
+
+source_file="res://tests/forest_combat_measurements.csv"
+dest_files=["res://tests/forest_combat_measurements.seed.translation", "res://tests/forest_combat_measurements.room.translation", "res://tests/forest_combat_measurements.weapon.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.max.translation", "res://tests/forest_combat_measurements.outcome.translation", "res://tests/forest_combat_measurements.seconds.translation", "res://tests/forest_combat_measurements.damage.translation", "res://tests/forest_combat_measurements.mana.translation", "res://tests/forest_combat_measurements.empty.translation", "res://tests/forest_combat_measurements.mana.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

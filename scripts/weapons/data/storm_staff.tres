@@ -3,18 +3,18 @@
 [ext_resource type="Script" uid="uid://cyfu3ebks221y" path="res://scripts/weapons/weapon_data.gd" id="1_weapon_data"]
 [ext_resource type="Texture2D" uid="uid://bdemjdcfi37yx" path="res://sprites/test_weapons/Sprite_Staff_of_Thunder.png" id="2_gun"]
 [ext_resource type="Texture2D" uid="uid://3opdruiiqpub" path="res://sprites/projectiles/storm_bolt.svg" id="3_bullet"]
-[ext_resource type="AudioStream" uid="uid://df3i48slpa5oa" path="res://sounds/cast_storm.wav" id="4_fire_sound"]
+[ext_resource type="AudioStream" uid="uid://df3i48slpa5oa" path="res://sounds/weapons/cast_storm.wav" id="4_fire_sound"]
 
 [resource]
 script = ExtResource("1_weapon_data")
 id = "storm_staff"
 display_name = "Storm Staff"
 kind = 2
-damage = 3
+damage = 4
 fire_rate = 1.2
 recoil_px = 3.0
 fire_sound = ExtResource("4_fire_sound")
-mana_cost = 6.0
+mana_cost = 7.0
 projectile_speed = 540
 projectile_lifetime = 2.0
 element = "storm"

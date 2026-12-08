@@ -7,5 +7,5 @@
 script = ExtResource("data")
 buff_id = &"meteor"
 buff_name = "Heed My Call"
-description = "Every 30 seconds a meteor strikes the screen, targeting an active boss. Five kills restart the countdown."
+description = "Call a meteor every 30s of combat. Kills shave off 3s. Targets active bosses first."
 buff_icon = ExtResource("icon")

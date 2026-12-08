@@ -26,9 +26,17 @@ const CLEAR_POOL: Array[BuffData] = [
 	preload("res://scripts/Buffs/looting.tres"),
 ]
 
-func clear_choices() -> Array[BuffData]:
+func clear_choices(loadout: Array[WeaponData] = []) -> Array[BuffData]:
+	var has_projectiles := loadout.is_empty()
+	for weapon in loadout:
+		if weapon != null and weapon.kind != WeaponData.WeaponKind.MELEE \
+				and weapon.fire_mode != WeaponData.FireMode.CONTINUOUS_BEAM:
+			has_projectiles = true
+			break
 	var choices: Array[BuffData] = []
 	for buff in CLEAR_POOL:
+		if not has_projectiles and buff.buff_id in [&"ricochet", &"deadly_strike"]:
+			continue
 		if get_buff_level(buff.buff_id) < buff.max_level:
 			choices.append(buff)
 	choices.shuffle()

@@ -1,10 +1,11 @@
 extends Node
 
-const FIRST_ROOM = "res://scenes/First_Room.tscn"
-const SHOP_ROOM = "res://scenes/shop_room.tscn"
-const MYSTERIOUS_ROOM = "res://scenes/mysterious_shop_room.tscn"
-const WORLD = "res://scenes/World.tscn"
-const MAIN_MENU = "res://scenes/Main-Menu.tscn"
+const FIRST_ROOM = "res://scenes/levels/First_Room.tscn"
+const FOREST_RUN = "res://scenes/levels/dungeon/main.tscn"
+const SHOP_ROOM = "res://scenes/shop/shop_room.tscn"
+const MYSTERIOUS_ROOM = "res://scenes/shop/mysterious_shop_room.tscn"
+const WORLD = "res://scenes/levels/World.tscn"
+const MAIN_MENU = "res://scenes/ui/Main-Menu.tscn"
 const TEST_SAVE_PATH = "user://shop_regression_save.json"
 var failures := 0
 var balance_events: Array[int] = []
@@ -26,6 +27,13 @@ func key(code: Key) -> void:
 		var event := InputEventKey.new()
 		event.physical_keycode = code
 		event.keycode = code
+		event.pressed = down
+		get_tree().root.push_input(event, true)
+
+func joy_button(index: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = index
 		event.pressed = down
 		get_tree().root.push_input(event, true)
 
@@ -55,6 +63,11 @@ func load_room(path: String) -> void:
 	await settle()
 
 func choose_starter() -> StringName:
+	var weapon_picker := get_tree().current_scene.get_node_or_null("LevelUI/PauseLayer/StarterSelection")
+	if weapon_picker != null:
+		click(weapon_picker.get_node("%Cards").get_child(0))
+		await weapon_picker.tree_exited
+		await settle()
 	var picker := get_tree().current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
 	# These shop fixtures measure baseline HP/shield and their pact modifiers.
 	var index := 0
@@ -93,8 +106,8 @@ func _test_buff_icons() -> void:
 
 func _test_texture_dependencies() -> void:
 	var pending: Array[String] = [MAIN_MENU, FIRST_ROOM, SHOP_ROOM, MYSTERIOUS_ROOM,
-		"res://scenes/HUD.tscn", "res://scenes/BuffSelection.tscn", "res://scenes/buff_choice_card.tscn",
-		"res://scenes/Pause_scene.tscn", "res://scenes/shop_pedestal.tscn"]
+		"res://scenes/ui/HUD.tscn", "res://scenes/ui/BuffSelection.tscn", "res://scenes/ui/buff_choice_card.tscn",
+		"res://scenes/ui/Pause_scene.tscn", "res://scenes/shop/shop_pedestal.tscn"]
 	for buff: BuffData in BuffManager.KNOWN_BUFFS + BuffManager.CLEAR_POOL:
 		pending.append(buff.resource_path)
 
@@ -122,7 +135,7 @@ func _test_texture_dependencies() -> void:
 
 
 func _test_torch_scene() -> void:
-	var torch := preload("res://scenes/torch.tscn").instantiate()
+	var torch := preload("res://scenes/props/torch.tscn").instantiate()
 	add_child(torch)
 	var flame := torch.get_node("Flame") as AnimatedSprite2D
 	var frames := flame.sprite_frames
@@ -168,6 +181,7 @@ func _run() -> void:
 	check(ProjectSettings.get_setting("application/run/main_scene") == MAIN_MENU,
 		"launching the project targets the Main Menu")
 	GlobalData.money_changed.connect(func(balance: int): balance_events.append(balance))
+	await _test_main_menu_focus()
 	await _test_screen_mode()
 	await _test_continue_without_save()
 	await load_room(FIRST_ROOM)
@@ -313,7 +327,7 @@ func _run() -> void:
 	click(arcane)
 	await settle()
 	click(shop.confirm_button)
-	check(health.max_health == 5 and health.current_health == 5 and hud.health_bar.max_value == 5 and hud.health_bar.value == 5 and manager.get_mana_regen_bonus() == 5.0, "Arcane Pact improves mana regen and immediately clamps HP and HUD")
+	check(health.max_health == 5 and health.current_health == 5 and hud.health_bar.max_value == 5 and hud.health_bar.value == 5 and manager.get_mana_regen_bonus() == 3.0, "Arcane Pact improves mana regen and immediately clamps HP and HUD")
 	click(iron)
 	await settle()
 	click(shop.confirm_button)
@@ -517,7 +531,7 @@ func _test_coins_and_combat() -> void:
 	var room := tree.current_scene
 	var player := GlobalData.player as DungeonPlayer
 	var hud := room.get_node("LevelUI/HUD")
-	var coin = preload("res://coin.tscn").instantiate()
+	var coin = preload("res://scenes/items/coin.tscn").instantiate()
 	coin.coin_type = 2
 	coin.position = player.position
 	room.add_child(coin)
@@ -530,7 +544,7 @@ func _test_coins_and_combat() -> void:
 	check(not is_instance_valid(coin) and _read_checkpoint().get("money") == 5,
 		"coin is freed and its value is checkpointed")
 	check(tree.get_nodes_in_group("enemy").is_empty(), "legacy cleared-room checkpoint restores an empty room")
-	var enemy = preload("res://scenes/enemy.tscn").instantiate()
+	var enemy = preload("res://scenes/actors/enemies/enemy.tscn").instantiate()
 	enemy.position = Vector2(250, 210)
 	room.add_child(enemy)
 	seed(42)
@@ -550,7 +564,7 @@ func _test_coins_and_combat() -> void:
 	enemy.health_component.died.emit()
 	await enemy.tree_exited
 	await settle()
-	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://coin.tscn")
+	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/coin.tscn")
 	check(not is_instance_valid(enemy) and drops.size() == expected, "repeated enemy death spawns only one drop burst")
 
 	var shots: Array[Node] = []
@@ -748,7 +762,7 @@ func _test_pedestals() -> void:
 	var replaced := player.gun.data
 	await _approach_pedestal(katana_stand)
 	key(KEY_E)
-	var pickups := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/pickup.tscn")
+	var pickups := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/pickup.tscn")
 	check(katana_stand.sold and GlobalData.money == 15 and player.gun.data == katana_stand.offer.weapon
 			and player.weapon_slots[1] == shotgun_stand.offer.weapon and pickups.size() == 1
 			and pickups[0].data.weapon_data == replaced and pickups[0].global_position == katana_stand.global_position + Vector2.DOWN * 12
@@ -840,23 +854,39 @@ func _test_new_game_and_restart() -> void:
 	await tree.scene_changed
 	await settle()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.current_scene.scene_file_path == FIRST_ROOM and tree.paused
+	check(tree.current_scene.scene_file_path == FOREST_RUN and tree.paused
 			and _run_is_fresh(player) and AudioServer.get_bus_volume_db(0) == -4.0,
-		"New Game opens First Room, clears the previous run and keeps volume")
+		"New Game opens the Forest run, clears the previous run and keeps volume")
 	check(not GlobalData.is_shop_stock_sold(&"first_room.health_potion")
 			and _read_checkpoint().get("sold_shop_stock", {}).is_empty(), "New Game replenishes the trader stock")
-	check(tree.get_nodes_in_group("enemy").size() == 5 and GlobalData.defeated_enemies.is_empty(), "New Game restores all five boar spawns")
+	check(tree.current_scene.rooms.size() >= 5 and tree.current_scene.boss_arena != null
+			and GlobalData.defeated_enemies.is_empty(), "New Game generates combat rooms and a boss arena")
 	check(player.weapon_slots[1] == null and player.gun.data.id == "auto_rifle" and player.active_weapon_slot == 0
 			and not GlobalData.is_shop_stock_sold(&"shop_room.shotgun"), "New Game resets loadout and weapon stock")
-	var authored_room := preload(FIRST_ROOM).instantiate()
-	var authored_spawn: Vector2 = authored_room.get_node("Player").position
-	authored_room.free()
+	var entrance_spawn: Vector2 = tree.current_scene.rooms[0].get_node("Player").global_position
+	var layout_seed := GlobalData.forest_seed
 	var checkpoint := _read_checkpoint()
-	check(player.global_position.is_equal_approx(authored_spawn) and checkpoint.get("scene") == FIRST_ROOM
+	check(player.global_position.is_equal_approx(entrance_spawn) and checkpoint.get("scene") == FOREST_RUN
+			and int(checkpoint.get("forest_seed", 0)) == layout_seed
 			and checkpoint.get("money") == 0 and checkpoint.get("buffs", []).is_empty()
 			and checkpoint.get("health_sacrifice") == 0 and checkpoint.get("shield_sacrifice") == 0
 			and checkpoint.get("mana_sacrifice") == 0,
-		"New Game uses the authored spawn and replaces the old checkpoint with First Room")
+		"New Game checkpoints at the Forest entrance with the generated seed")
+	var starter := tree.current_scene.get_node("LevelUI/PauseLayer/StarterSelection")
+	check(tree.paused and starter.get_node("%Cards").get_child_count() == 3, "New Game offers three starting weapons")
+	key(KEY_RIGHT)
+	key(KEY_ENTER)
+	await starter.tree_exited
+	await settle()
+	check(player.gun.data.id == "spear" and player.weapon_slots[1] == null
+		and _read_checkpoint().get("forest_progress", {}).get("starter_selected") == true,
+		"the selected starter replaces the authored rifle and checkpoints before the buff")
+	tree.paused = false
+	await _continue_from_menu()
+	player = GlobalData.player as DungeonPlayer
+	check(tree.paused and player.gun.data.id == "spear"
+		and not tree.current_scene.has_node("LevelUI/PauseLayer/StarterSelection"),
+		"Continue restores the selected starter before the buff without another weapon choice")
 	var picker := tree.current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
 	key(KEY_ESCAPE)
 	check(tree.paused and picker.visible and picker.cards.get_child(0).has_focus()
@@ -897,17 +927,21 @@ func _test_new_game_and_restart() -> void:
 	await settle()
 	check(not tree.paused and GlobalData.starting_buff_chosen and player.buff_manager.get_buff_level(starting_id) == 1
 			and player.buff_manager.get_active_buffs().size() == 1 and tree.current_scene.get_node("LevelUI/HUD").buff_list.get_child_count() == 1,
-		"choosing one starting buff updates the HUD, guards a second press and resumes First Room")
+		"choosing one starting buff updates the HUD, guards a second press and resumes Forest")
 	await _continue_from_menu()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.current_scene.scene_file_path == FIRST_ROOM and player.global_position.is_equal_approx(authored_spawn)
+	check(tree.current_scene.scene_file_path == FOREST_RUN and player.global_position.is_equal_approx(entrance_spawn)
+			and GlobalData.forest_seed == layout_seed
 			and GlobalData.starting_buff_chosen and player.buff_manager.get_buff_level(starting_id) == 1
 			and not tree.current_scene.has_node("LevelUI/PauseLayer/BuffSelection") and not tree.paused,
-		"Continue restores the chosen starting buff in First Room without prompting again")
+		"Continue restores the Forest seed and chosen starting buff at the entrance")
 
 
 func _test_combat_buffs() -> void:
 	var tree := get_tree()
+	GlobalData.start_new_run()
+	await load_room(FIRST_ROOM)
+	await choose_starter()
 	var player := GlobalData.player as DungeonPlayer
 	var manager := player.buff_manager
 	var room := tree.current_scene
@@ -938,7 +972,7 @@ func _test_combat_buffs() -> void:
 	GlobalData.add_money(20)
 	check(reflect.purchase(player).is_empty() and GlobalData.money == 0 and reflect.price() * 2 == reflect.coin_cost,
 		"Reflect costs half its base price")
-	var shot := preload("res://scenes/bullet.tscn").instantiate() as Bullet
+	var shot := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
 	shot.hostile = true
 	shot.target_position = Vector2.RIGHT
 	player.gun.attack_phase = Weapon.AttackPhase.STRIKE
@@ -950,6 +984,18 @@ func _test_combat_buffs() -> void:
 	check(shot.hostile, "Reflect leaves laser projectiles hostile")
 	shot.free()
 	player.gun.cancel_attack()
+	var incoming := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
+	var center: Vector2 = player.get_node("CollisionShape2D").global_position
+	incoming.hostile = true
+	incoming.speed = 0
+	incoming.target_position = Vector2.DOWN
+	incoming.position = center + Vector2.UP * 22
+	room.add_child(incoming)
+	await _wait_for_physics()
+	player._close_strike(center + Vector2.UP * 30)
+	check(not incoming.hostile and incoming.target_position == Vector2.UP,
+		"right-click close strike reflects a nearby hostile shot while holding a gun")
+	incoming.queue_free()
 	check(trade.purchase(player).is_empty() and manager.get_buff_level(&"reflect") == 0
 			and manager.get_buff_level(&"meteor") == 1 and player.mana_sacrifice == 0
 			and player.health_sacrifice == 1 and player.shield_sacrifice == 0, "Reflect exchange grants Meteor without a stat cost")
@@ -967,10 +1013,10 @@ func _test_combat_buffs() -> void:
 	player.tick_run_buffs(11)
 	for i in 4:
 		GlobalData.enemy_defeated.emit()
-	check(player.meteor_remaining == 19 and player.meteor_kills == 4, "four kills retain the meteor countdown")
+	check(player.meteor_remaining == 7, "four kills shorten the meteor countdown by 12 seconds")
 	GlobalData.enemy_defeated.emit()
-	check(player.meteor_remaining == 30 and player.meteor_kills == 0 and room.get_child(-1) == impact,
-		"the fifth kill resets the timer without spawning a meteor")
+	check(player.meteor_remaining == 4 and room.get_child(-1) == impact,
+		"the fifth kill also shortens the countdown")
 	manager.add_buff(preload("res://scripts/Buffs/life.tres"))
 	manager.upgrade_buff(&"life")
 	manager.add_buff(preload("res://scripts/Buffs/protection.tres"))
@@ -978,8 +1024,10 @@ func _test_combat_buffs() -> void:
 	var hp := player.health_component.current_health
 	player.tick_run_buffs(5)
 	check(player.health_component.max_health == player.base_max_health + 1
-			and player.health_component.current_health == hp + 1 and player.max_shield == 6,
-		"Life stacks with sacrifices, heals slowly and Protection raises shield")
+			and player.health_component.current_health == hp and player.max_shield == 6,
+		"Life stacks with sacrifices without passively healing and Protection raises shield")
+	player.heal_life_on_clear()
+	check(player.health_component.current_health == hp + 1, "Life restores one HP on room clear")
 	player.take_damage(1)
 	check(player.shield_timer.time_left <= player.shield_recharge_delay / 1.5, "Protection accelerates shield recovery")
 	GlobalData.enemy_defeated.emit()
@@ -989,10 +1037,10 @@ func _test_combat_buffs() -> void:
 	manager = player.buff_manager
 	check(manager.get_buff_level(&"life") == 2 and manager.get_buff_level(&"spike_guard") == 1
 			and manager.get_buff_level(&"meteor") == 1 and manager.get_buff_level(&"reflect") == 0
-			and player.meteor_kills == 1 and absf(player.meteor_remaining - 25) < 0.6 and player.health_sacrifice == 1,
+			and absf(player.meteor_remaining - 27) < 0.6 and player.health_sacrifice == 1,
 		"Continue restores levels, exchanged ownership, sacrifices and meteor progress")
 	await load_room(SHOP_ROOM)
-	check(GlobalData.player.meteor_kills == 1 and GlobalData.player.buff_manager.get_buff_level(&"meteor") == 1,
+	check(GlobalData.player.meteor_remaining > 25 and GlobalData.player.buff_manager.get_buff_level(&"meteor") == 1,
 		"room handoff carries meteor progress")
 	await load_room(FIRST_ROOM)
 	for foe in tree.get_nodes_in_group("enemy"):
@@ -1027,7 +1075,7 @@ func _test_combat_buffs() -> void:
 	await tree.scene_changed
 	await settle()
 	player = GlobalData.player as DungeonPlayer
-	check(_run_is_fresh(player) and player.meteor_remaining == 30 and player.meteor_kills == 0
+	check(_run_is_fresh(player) and player.meteor_remaining == 30
 			and GlobalData.clear_rewards.is_empty(), "Restart clears new buffs, meteor progress and room rewards")
 	await choose_starter()
 	check(meteor.purchase(player).is_empty() and player.mana_sacrifice == 15, "Meteor accepts its ordinary max mana sacrifice")
@@ -1039,10 +1087,13 @@ func _test_combat_buffs() -> void:
 	await choose_starter()
 
 func _test_projectile_buffs() -> void:
+	GlobalData.start_new_run()
+	await load_room(FIRST_ROOM)
+	await choose_starter()
 	var player := GlobalData.player as DungeonPlayer
 	var room := get_tree().current_scene
 	var manager := player.buff_manager
-	var shot := preload("res://scenes/bullet.tscn").instantiate() as Bullet
+	var shot := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
 	shot.global_position = Vector2(45, 65)
 	shot.target_position = Vector2.LEFT
 	shot.bounces_left = 2
@@ -1082,22 +1133,45 @@ func _test_projectile_buffs() -> void:
 		"Deadly Strike level two narrows the shotgun fan from 40 to 24 degrees")
 	for pellet in pellets:
 		pellet.queue_free()
+	for weapon in [preload("res://scripts/weapons/data/pistol.tres"), preload("res://scripts/weapons/data/ember_staff.tres")]:
+		pellets.clear()
+		player.gun.set_weapon_data(weapon)
+		get_tree().node_added.connect(record)
+		for i in 24:
+			player.restore_mana(100)
+			player.gun._fire_ranged_shot(true)
+		get_tree().node_added.disconnect(record)
+		check(pellets.size() == 24 and pellets.all(func(b): return b.bounces_left == 1 and b.element == weapon.element)
+			and pellets.any(func(b): return b.critical and b.damage == weapon.damage * 2),
+			"%s projectiles retain their element and receive ricochet and critical damage" % weapon.display_name)
+		for projectile in pellets:
+			projectile.queue_free()
 	var crate := room.get_node("Floor/Crate")
-	var baseline := 0
-	var boosted := 0
-	var weapons := 0
-	seed(77)
-	for i in 1000:
-		if crate.roll_loot(0) != null:
-			baseline += 1
-	seed(77)
-	for i in 1000:
-		var item: ItemData = crate.roll_loot(3)
-		if item != null:
-			boosted += 1
+	var loot := load("res://scripts/props/crate_loot.gd")
+	var counts: Array[Vector2i] = []
+	for level in [0, 3]:
+		seed(77)
+		var count := Vector2i.ZERO
+		for i in 5000:
+			var item: ItemData = loot.roll(level, crate.possible_loot)
+			if item == null:
+				continue
 			if item.item_type == ItemData.Type.GUN:
-				weapons += 1
-	check(boosted - weapons > baseline and weapons > 0, "Looting increases potion drops and adds weapon drops")
+				count.x += 1
+			else:
+				count.y += 1
+		counts.append(count)
+	check(counts[0].x > 0 and counts[1].x > counts[0].x and counts[1].y > counts[0].y,
+		"Looting boosts crate weapon odds and the potion fallback")
+	for buff in BuffManager.CLEAR_POOL:
+		if buff.buff_id not in [&"ricochet", &"deadly_strike"]:
+			manager.add_buff(buff)
+			while manager.upgrade_buff(buff.buff_id):
+				pass
+	var loadout: Array[WeaponData] = [preload("res://scripts/weapons/data/spear.tres"), preload("res://scripts/weapons/data/laser_gun.tres")]
+	check(manager.clear_choices(loadout).is_empty(), "melee and beams are offered neither projectile-only buff")
+	loadout[1] = preload("res://scripts/weapons/data/ember_staff.tres")
+	check(manager.clear_choices(loadout).size() == 2, "a staff in either slot makes both projectile buffs eligible")
 
 func _test_skeleton_attack() -> void:
 	GlobalData.start_new_run()
@@ -1160,10 +1234,13 @@ func _test_picker_caps() -> void:
 			and not get_tree().current_scene.has_node("LevelUI/PauseLayer/BuffSelection"), "Continue restores the chosen upgrade without prompting")
 
 func _run_is_fresh(player: DungeonPlayer) -> bool:
+	var campaign := get_tree().current_scene.is_in_group("forest_run")
+	var starting_shield := 3 if campaign else 5
+	var starting_mana := 60 if campaign else 100
 	return GlobalData.money == 0 and not GlobalData.starting_buff_chosen and not GlobalData.is_loading_save \
 		and player.buff_manager.get_active_buffs().is_empty() \
 		and player.health_sacrifice == 0 and player.shield_sacrifice == 0 and player.mana_sacrifice == 0 \
-		and player.health_component.current_health == 6 and player.current_shield == 5 and player.current_mana == 100
+		and player.health_component.current_health == 6 and player.current_shield == starting_shield and player.current_mana == starting_mana
 
 func _test_game_over() -> void:
 	var tree := get_tree()
@@ -1182,7 +1259,7 @@ func _test_game_over() -> void:
 		await tree.scene_changed
 		await settle()
 		var screen := tree.current_scene
-		check(tree.paused and screen.scene_file_path == "res://scenes/game_over.tscn" and screen.get_node("%Restart").has_focus(), "lethal hit opens a focused game-over screen from " + source)
+		check(tree.paused and screen.scene_file_path == "res://scenes/ui/game_over.tscn" and screen.get_node("%Restart").has_focus(), "lethal hit opens a focused game-over screen from " + source)
 		key(KEY_ESCAPE)
 		check(tree.paused and not FileAccess.file_exists(TEST_SAVE_PATH) and not GlobalData.load_save_data(), "Escape and deferred saves cannot revive a dead run")
 		if source == FIRST_ROOM:
@@ -1201,6 +1278,29 @@ func _test_game_over() -> void:
 			check(tree.current_scene.scene_file_path == MAIN_MENU and not tree.current_scene.find_children("*", "AcceptDialog", true, false).is_empty(), "Continue after death stays on the menu")
 	GlobalData.start_new_run()
 
+func _test_main_menu_focus() -> void:
+	await load_room(MAIN_MENU)
+	var menu := get_tree().current_scene
+	var settings: Control = menu.settings_menu
+	check(menu.start_button.has_focus(), "main menu starts on New Game")
+	key(KEY_DOWN)
+	check(menu.continue_button.has_focus(), "keyboard focus moves to Continue")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(menu.wardrobe_button.has_focus(), "controller focus moves to Wardrobe")
+	joy_button(JOY_BUTTON_A)
+	check(menu.wardrobe_menu.visible and menu.wardrobe_menu.skin_buttons["knight"].has_focus(),
+		"controller opens Wardrobe with the equipped skin focused")
+	joy_button(JOY_BUTTON_B)
+	check(not menu.wardrobe_menu.visible and menu.wardrobe_button.has_focus(), "controller Back returns focus to Wardrobe")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(menu.settings_button.has_focus(), "controller focus moves to Settings")
+	joy_button(JOY_BUTTON_A)
+	check(settings.visible and settings.screen_mode.has_focus(), "controller opens Settings on the display selector")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(settings.master_slider.has_focus(), "controller can reach the master volume slider")
+	joy_button(JOY_BUTTON_B)
+	check(not settings.visible and menu.settings_button.has_focus(), "controller Back returns focus to Settings on the main menu")
+
 func _test_screen_mode() -> void:
 	if DisplayServer.get_name() == "headless":
 		print("SKIP native window modes require a windowing display")
@@ -1213,7 +1313,7 @@ func _test_screen_mode() -> void:
 	var menu := get_tree().current_scene
 	click(menu.settings_button)
 	await settle()
-	var settings := menu.get_node("SettingsMenu")
+	var settings: Control = menu.settings_menu
 	var selector: OptionButton = settings.screen_mode
 	check(selector.get_selected_id() == Window.MODE_WINDOWED, "Settings initially reports the actual windowed mode")
 	get_tree().paused = true
@@ -1230,7 +1330,7 @@ func _test_screen_mode() -> void:
 		caption_stable = caption_stable and selector.text == "Fullscreen" and selector.selected == selector.get_item_index(Window.MODE_FULLSCREEN)
 	check(caption_stable and DisplayServer.window_get_mode(window.get_window_id()) == DisplayServer.WINDOW_MODE_FULLSCREEN, "fullscreen caption and selection survive native window notifications")
 	get_tree().paused = false
-	click(menu.get_node("SettingsMenu/VBoxContainer/Button"))
+	click(settings.back_button)
 	click(menu.settings_button)
 	await settle()
 	check(settings.is_visible_in_tree() and selector.text == "Fullscreen", "reopening Settings retains the visible Fullscreen caption")
@@ -1238,7 +1338,7 @@ func _test_screen_mode() -> void:
 	menu = get_tree().current_scene
 	click(menu.settings_button)
 	await settle()
-	settings = menu.get_node("SettingsMenu")
+	settings = menu.settings_menu
 	selector = settings.screen_mode
 	check(selector.get_selected_id() == Window.MODE_FULLSCREEN and selector.text == "Fullscreen", "a fresh Settings scene reads fullscreen from the window")
 	selector.grab_focus()
@@ -1275,7 +1375,7 @@ func _test_screen_mode() -> void:
 	window.mode = original_mode
 
 func _open_shop_fixture(room: Node) -> Control:
-	var shop := preload("res://scenes/shop_menu.tscn").instantiate()
+	var shop := preload("res://scenes/ui/shop_menu.tscn").instantiate()
 	room.get_node("LevelUI/PauseLayer").add_child(shop)
 	get_tree().paused = true
 	shop.back_requested.connect(func():
@@ -1360,7 +1460,7 @@ func _test_fallback_pacts() -> void:
 	var replacement: WeaponData = left.offer.weapon
 	key(KEY_E)
 	key(KEY_E)
-	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/pickup.tscn")
+	var drops := room.get_children().filter(func(node): return node.scene_file_path == "res://scenes/items/pickup.tscn")
 	check(left.sold and player.weapon_slots[1] == replacement and player.shield_sacrifice == 1 and drops.size() == 1 and drops[0].data.weapon_data == first_weapon, "second fallback swaps the active weapon and drops its predecessor")
 	await settle()
 	await _continue_from_menu()

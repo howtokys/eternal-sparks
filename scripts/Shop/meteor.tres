@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="ShopItemData" format=3]
+[gd_resource type="Resource" script_class="ShopItemData" format=3 uid="uid://ymvnd8sv5iml"]
 
-[ext_resource type="Script" path="res://scripts/shop_item_data.gd" id="data"]
-[ext_resource type="Resource" path="res://scripts/Buffs/meteor.tres" id="buff"]
+[ext_resource type="Resource" uid="uid://d1hvqm6rqkk2l" path="res://scripts/Buffs/meteor.tres" id="buff"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="data"]
 
 [resource]
 script = ExtResource("data")
-buff = ExtResource("buff")
 kind = 1
 stat = 2
+buff = ExtResource("buff")
 sacrifice_amount = 15

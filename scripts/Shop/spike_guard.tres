@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="ShopItemData" format=3]
+[gd_resource type="Resource" script_class="ShopItemData" format=3 uid="uid://0mbbo220o8xy"]
 
-[ext_resource type="Script" path="res://scripts/shop_item_data.gd" id="data"]
-[ext_resource type="Resource" path="res://scripts/Buffs/spike_guard.tres" id="buff"]
+[ext_resource type="Resource" uid="uid://e81ljnbnldcr" path="res://scripts/Buffs/spike_guard.tres" id="buff"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="data"]
 
 [resource]
 script = ExtResource("data")
-buff = ExtResource("buff")
 kind = 1
-stat = 0
+buff = ExtResource("buff")
 sacrifice_amount = 1
 prerequisite = &"shockwave"

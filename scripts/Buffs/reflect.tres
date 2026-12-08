@@ -7,5 +7,5 @@
 script = ExtResource("data")
 buff_id = &"reflect"
 buff_name = "Reflect"
-description = "Melee strikes return incoming non-laser projectiles."
+description = "Melee or right-click reflects hostile projectiles. Beams pass through."
 buff_icon = ExtResource("icon")

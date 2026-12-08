@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DungeonFloor" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/dungeon_floor.gd" id="config"]
+[ext_resource type="PackedScene" path="res://scenes/actors/bosses/dark_knight.tscn" id="boss"]
+[ext_resource type="AudioStream" path="res://sounds/music/forest.wav" id="music"]
+[ext_resource type="AudioStream" path="res://sounds/music/dark_knight.wav" id="boss_music"]
+[ext_resource type="Resource" path="res://scripts/Shop/shotgun.tres" id="shop"]
+[ext_resource type="Script" path="res://scripts/Shop/shop_item_data.gd" id="offer"]
+[ext_resource type="Resource" path="res://scripts/Shop/movement_surge.tres" id="movement"]
+[ext_resource type="Resource" path="res://scripts/Shop/arcane_pact.tres" id="arcane"]
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/boar.tscn" id="boar"]
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/gun_shark.tscn" id="gun_shark"]
+
+[resource]
+script = ExtResource("config")
+title = "Forest"
+tiles = 0
+enemy_counts = Array[int]([3, 4, 5])
+branch_count = 4
+opening_enemies = Array[PackedScene]([ExtResource("enemy"), ExtResource("boar")])
+enemies = Array[PackedScene]([ExtResource("enemy"), ExtResource("boar"), ExtResource("gun_shark")])
+boss = ExtResource("boss")
+music = ExtResource("music")
+boss_music = ExtResource("boss_music")
+shop_weapon = ExtResource("shop")
+shop_pacts = Array[ExtResource("offer")]([ExtResource("movement"), ExtResource("arcane")])
+gold_reward = false

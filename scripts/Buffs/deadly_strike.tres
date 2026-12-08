@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"deadly_strike"
 buff_name = "Deadly Strike"
-description = "Per level: 20% tighter spread and +10% chance to deal double shot damage."
+description = "Double-damage projectile crits. Each level adds 10% crit chance and tightens spread by 20%."
 max_level = 3
 buff_icon = ExtResource("icon")

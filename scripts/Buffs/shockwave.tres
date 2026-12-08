@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"shockwave"
 buff_name = "Shockwave"
-description = "Taking damage releases a wave dealing 2 damage per level."
+description = "When you take an HP or shield hit, release a wave that deals 2 damage per level."
 max_level = 3
 buff_icon = ExtResource("icon")

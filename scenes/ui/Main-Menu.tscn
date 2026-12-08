@@ -1,0 +1,430 @@
+[gd_scene format=3 uid="uid://cw64lvjtg5wvo"]
+
+[ext_resource type="Script" uid="uid://dk5xtmglx0vej" path="res://scripts/ui/main_menu.gd" id="menu"]
+[ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="settings"]
+[ext_resource type="Script" path="res://scripts/ui/wardrobe.gd" id="wardrobe"]
+[ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="font"]
+[ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
+[ext_resource type="Texture2D" path="res://sprites/hud/icons/gem.png" id="gem"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.058, 0.065, 0.092, 0.97)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.53, 0.42, 0.31, 1)
+shadow_color = Color(0.02, 0.024, 0.04, 0.68)
+shadow_size = 2
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="button_normal"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.069, 0.079, 0.111, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.53, 0.42, 0.31, 1)
+
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.11, 0.16, 0.2, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.69, 0.56, 0.41, 1)
+
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.11, 0.25, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.39, 0.74, 0.8, 1)
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52, 0.91, 0.94, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_track"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.033, 0.039, 0.064, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.46, 0.37, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_fill"]
+bg_color = Color(0.22, 0.47, 0.54, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_fill_focus"]
+bg_color = Color(0.36, 0.72, 0.78, 1)
+
+[sub_resource type="Gradient" id="grabber_color"]
+colors = PackedColorArray(0.61, 0.71, 0.7, 1, 0.61, 0.71, 0.7, 1)
+
+[sub_resource type="GradientTexture2D" id="grabber"]
+gradient = SubResource("grabber_color")
+width = 6
+height = 12
+
+[sub_resource type="Gradient" id="grabber_focus_color"]
+colors = PackedColorArray(0.52, 0.91, 0.94, 1, 0.52, 0.91, 0.94, 1)
+
+[sub_resource type="GradientTexture2D" id="grabber_focus"]
+gradient = SubResource("grabber_focus_color")
+width = 6
+height = 12
+
+[sub_resource type="Theme" id="theme"]
+default_font = ExtResource("font")
+default_font_size = 12
+AcceptDialog/styles/panel = SubResource("panel")
+Window/colors/title_color = Color(0.95, 0.85, 0.69, 1)
+Window/styles/embedded_border = SubResource("panel")
+PanelContainer/styles/panel = SubResource("panel")
+Button/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+Button/colors/font_focus_color = Color(0.73, 0.98, 1, 1)
+Button/colors/font_hover_color = Color(1, 0.95, 0.84, 1)
+Button/colors/font_pressed_color = Color(0.74, 0.98, 1, 1)
+Button/styles/normal = SubResource("button_normal")
+Button/styles/hover = SubResource("button_hover")
+Button/styles/pressed = SubResource("button_pressed")
+Button/styles/focus = SubResource("focus")
+OptionButton/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+OptionButton/colors/font_focus_color = Color(0.73, 0.98, 1, 1)
+OptionButton/styles/normal = SubResource("button_normal")
+OptionButton/styles/hover = SubResource("button_hover")
+OptionButton/styles/pressed = SubResource("button_pressed")
+OptionButton/styles/focus = SubResource("focus")
+PopupMenu/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+PopupMenu/colors/font_hover_color = Color(0.73, 0.98, 1, 1)
+PopupMenu/styles/panel = SubResource("panel")
+PopupMenu/styles/hover = SubResource("button_hover")
+PopupMenu/constants/v_separation = 5
+Label/colors/font_color = Color(0.91, 0.84, 0.72, 1)
+HSlider/icons/grabber = SubResource("grabber")
+HSlider/icons/grabber_highlight = SubResource("grabber_focus")
+HSlider/styles/slider = SubResource("slider_track")
+HSlider/styles/grabber_area = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill_focus")
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("theme")
+script = ExtResource("menu")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.042, 0.047, 0.063, 1)
+
+[node name="ArtworkBounds" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+ratio = 1.7777778
+stretch_mode = 2
+
+[node name="Artwork" type="Control" parent="ArtworkBounds"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Background" type="TextureRect" parent="ArtworkBounds/Artwork"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemBalance" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 24.0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="ArtworkBounds/Artwork/GemBalance"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="GemIcon" type="TextureRect" parent="ArtworkBounds/Artwork/GemBalance/Row"]
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemCount" type="Label" parent="ArtworkBounds/Artwork/GemBalance/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
+text = "Gems  0"
+
+[node name="Title" type="Label" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -157.0
+offset_right = 157.0
+offset_top = 15.0
+offset_bottom = 59.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.72, 1)
+theme_override_colors/font_shadow_color = Color(0.025, 0.032, 0.056, 1)
+theme_override_colors/font_outline_color = Color(0.034, 0.04, 0.072, 0.94)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 28
+text = "Eternal Sparks"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Actions" type="VBoxContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -151.0
+offset_top = 24.0
+offset_right = -20.0
+theme_override_constants/separation = 4
+
+[node name="NewGame" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "New Game"
+
+[node name="Continue" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Continue"
+
+[node name="Wardrobe" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "Wardrobe"
+
+[node name="Settings" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Settings"
+
+[node name="Quit" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Quit"
+
+[node name="SettingsMenu" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -225.0
+offset_top = 16.0
+offset_right = -20.0
+grow_horizontal = 0
+script = ExtResource("settings")
+
+[node name="Fields" type="VBoxContainer" parent="ArtworkBounds/Artwork/SettingsMenu"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 14
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Options" type="GridContainer" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 1
+columns = 2
+
+[node name="DisplayLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Display"
+
+[node name="ScreenMode" type="OptionButton" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+accessibility_name = "Display mode"
+
+[node name="MasterLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Master"
+
+[node name="MasterVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Master volume"
+
+[node name="MusicLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Music"
+
+[node name="MusicVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Music volume"
+
+[node name="SFXLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Effects"
+
+[node name="SFXVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Combat and world effects volume"
+
+[node name="UILabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "UI"
+
+[node name="UIVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Menus and reward sounds volume"
+
+[node name="Back" type="Button" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 23)
+layout_mode = 2
+text = "Back"
+
+[node name="WardrobeMenu" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -297.0
+offset_top = 20.0
+offset_right = -20.0
+grow_horizontal = 0
+script = ExtResource("wardrobe")
+
+[node name="Content" type="VBoxContainer" parent="ArtworkBounds/Artwork/WardrobeMenu"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WardrobeHeading" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 16
+text = "Wardrobe"
+horizontal_alignment = 1
+
+[node name="GemBalance" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
+horizontal_alignment = 1
+
+[node name="SkinRows" type="VBoxContainer" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WardrobeFeedback" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+
+[node name="WardrobeBack" type="Button" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+text = "Back"
+
+[node name="HoverSound" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
+stream = ExtResource("hover")
+volume_db = -8.273
+
+[node name="ClickSound" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
+stream = ExtResource("click")
+volume_db = -5.0

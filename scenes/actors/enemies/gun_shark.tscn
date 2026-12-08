@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/lower_enemy.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://sprites/enemies/gun_shark_frames.tres" id="3"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(13, 8)
+
+[sub_resource type="RectangleShape2D" id="HurtBox"]
+size = Vector2(17, 24)
+
+[node name="GunShark" instance=ExtResource("1")]
+script = ExtResource("2")
+role = 2
+warning_color = Color(1.0, 0.45, 0.37, 1)
+move_speed = 48.0
+sight_range = 128.0
+attack_range = 105.0
+windup_time = 0.48
+recovery_time = 1.02
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+position = Vector2(0, -5)
+sprite_frames = ExtResource("3")
+
+[node name="BodyCollisionShape" parent="." index="1"]
+shape = SubResource("Body")
+
+[node name="CollisionShape2D" parent="HurtBox" index="0"]
+shape = SubResource("HurtBox")
+
+[node name="HealthComponent" parent="." index="4"]
+max_health = 7

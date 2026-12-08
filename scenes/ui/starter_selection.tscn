@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/BuffSelection.tscn" id="layout"]
+[ext_resource type="Script" path="res://scripts/ui/starter_selection.gd" id="script"]
+
+[node name="StarterSelection" instance=ExtResource("layout")]
+script = ExtResource("script")

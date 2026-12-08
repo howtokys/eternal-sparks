@@ -1,0 +1,375 @@
+[gd_scene format=3 uid="uid://5daivydu6730"]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="5_minimap"]
+[ext_resource type="Texture2D" path="res://sprites/hud/icons/hud_icons.svg" id="hud_icons"]
+[ext_resource type="Texture2D" path="res://sprites/hud/icons/gem.png" id="gem"]
+
+[ext_resource type="Texture2D" path="res://sprites/ui/frames/vitals_frame.svg" id="frame_art"]
+
+[sub_resource type="AtlasTexture" id="life"]
+atlas = ExtResource("hud_icons")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="shield"]
+atlas = ExtResource("hud_icons")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="mana"]
+atlas = ExtResource("hud_icons")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="coin"]
+atlas = ExtResource("hud_icons")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="empty_slot"]
+atlas = ExtResource("hud_icons")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="StyleBoxTexture" id="stat_frame"]
+texture = ExtResource("frame_art")
+texture_margin_left = 4.0
+texture_margin_right = 4.0
+texture_margin_top = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 7.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxFlat" id="weapon_slot"]
+bg_color = Color(0.085, 0.10, 0.14, 0.96)
+border_color = Color(0.96, 0.78, 0.48, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+content_margin_left = 5
+content_margin_top = 4
+content_margin_right = 5
+content_margin_bottom = 4
+
+[sub_resource type="StyleBoxFlat" id="track"]
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+corner_detail = 1
+anti_aliasing = false
+bg_color = Color(0.18, 0.17, 0.21, 1)
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+corner_detail = 1
+anti_aliasing = false
+bg_color = Color(0.95, 0.28, 0.38, 1)
+
+[sub_resource type="StyleBoxFlat" id="ShieldFill"]
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+corner_detail = 1
+anti_aliasing = false
+bg_color = Color(0.22, 0.68, 0.98, 1)
+
+[sub_resource type="StyleBoxFlat" id="ManaFill"]
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+corner_detail = 1
+anti_aliasing = false
+bg_color = Color(0.62, 0.42, 0.98, 1)
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("hud")
+
+[node name="Minimap" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -88.0
+offset_right = 124.0
+offset_bottom = -8.0
+grow_vertical = 0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("5_minimap")
+
+[node name="StatusRow" type="HBoxContainer" parent="."]
+mouse_filter = 2
+offset_left = 5
+offset_top = 4
+theme_override_constants/separation = 6
+
+[node name="StatFrame" type="PanelContainer" parent="StatusRow"]
+texture_filter = 1
+mouse_filter = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("stat_frame")
+
+[node name="Vitals" type="VBoxContainer" parent="StatusRow/StatFrame"]
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Health" type="HBoxContainer" parent="StatusRow/StatFrame/Vitals"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="StatusRow/StatFrame/Vitals/Health"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = SubResource("life")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HealthBar" type="ProgressBar" parent="StatusRow/StatFrame/Vitals/Health"]
+mouse_filter = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 16)
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("HealthFill")
+max_value = 6
+value = 6
+show_percentage = false
+
+[node name="HealthValue" type="Label" parent="StatusRow/StatFrame/Vitals/Health/HealthBar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
+text = "6/6"
+
+[node name="WarningSlot" type="Control" parent="StatusRow/StatFrame/Vitals/Health"]
+custom_minimum_size = Vector2(9, 0)
+mouse_filter = 2
+
+[node name="HealthWarning" type="Label" parent="StatusRow/StatFrame/Vitals/Health/WarningSlot"]
+visible = false
+unique_name_in_owner = true
+texture_filter = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(1, 0.38, 0.40, 1)
+theme_override_constants/outline_size = 2
+text = "!"
+
+[node name="Shield" type="HBoxContainer" parent="StatusRow/StatFrame/Vitals"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="StatusRow/StatFrame/Vitals/Shield"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = SubResource("shield")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ShieldBar" type="ProgressBar" parent="StatusRow/StatFrame/Vitals/Shield"]
+mouse_filter = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 16)
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("ShieldFill")
+max_value = 5
+value = 5
+show_percentage = false
+
+[node name="ShieldValue" type="Label" parent="StatusRow/StatFrame/Vitals/Shield/ShieldBar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
+text = "5/5"
+
+[node name="WarningSlot" type="Control" parent="StatusRow/StatFrame/Vitals/Shield"]
+custom_minimum_size = Vector2(9, 0)
+mouse_filter = 2
+
+[node name="ShieldWarning" type="Label" parent="StatusRow/StatFrame/Vitals/Shield/WarningSlot"]
+visible = false
+unique_name_in_owner = true
+texture_filter = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.40, 0.81, 1, 1)
+theme_override_constants/outline_size = 2
+text = "!"
+
+[node name="Mana" type="HBoxContainer" parent="StatusRow/StatFrame/Vitals"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="StatusRow/StatFrame/Vitals/Mana"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = SubResource("mana")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ManaBar" type="ProgressBar" parent="StatusRow/StatFrame/Vitals/Mana"]
+mouse_filter = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 16)
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("ManaFill")
+max_value = 100
+value = 100
+show_percentage = false
+
+[node name="ManaValue" type="Label" parent="StatusRow/StatFrame/Vitals/Mana/ManaBar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
+text = "100/100"
+
+[node name="Loadout" type="HBoxContainer" parent="."]
+mouse_filter = 2
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -7
+offset_right = -7
+offset_top = 4
+grow_horizontal = 0
+theme_override_constants/separation = 5
+
+[node name="WeaponSlot1" type="PanelContainer" parent="Loadout"]
+unique_name_in_owner = true
+mouse_filter = 2
+custom_minimum_size = Vector2(48, 32)
+theme_override_styles/panel = SubResource("weapon_slot")
+
+[node name="Icon" type="TextureRect" parent="Loadout/WeaponSlot1"]
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EmptyMark" type="TextureRect" parent="Loadout/WeaponSlot1"]
+mouse_filter = 2
+custom_minimum_size = Vector2(16, 16)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = SubResource("empty_slot")
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponSlot2" type="PanelContainer" parent="Loadout"]
+unique_name_in_owner = true
+mouse_filter = 2
+custom_minimum_size = Vector2(48, 32)
+theme_override_styles/panel = SubResource("weapon_slot")
+
+[node name="Icon" type="TextureRect" parent="Loadout/WeaponSlot2"]
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EmptyMark" type="TextureRect" parent="Loadout/WeaponSlot2"]
+mouse_filter = 2
+custom_minimum_size = Vector2(16, 16)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = SubResource("empty_slot")
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Currency" type="VBoxContainer" parent="Loadout"]
+mouse_filter = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="CoinRow" type="HBoxContainer" parent="Loadout/Currency"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="CoinIcon" type="TextureRect" parent="Loadout/Currency/CoinRow"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = SubResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoinCount" type="Label" parent="Loadout/Currency/CoinRow"]
+mouse_filter = 2
+unique_name_in_owner = true
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(1, 0.84, 0.43, 1)
+text = "0"
+
+[node name="GemRow" type="HBoxContainer" parent="Loadout/Currency"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="GemIcon" type="TextureRect" parent="Loadout/Currency/GemRow"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemCount" type="Label" parent="Loadout/Currency/GemRow"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
+text = "0"
+
+[node name="BuffList" type="GridContainer" parent="StatusRow"]
+unique_name_in_owner = true
+mouse_filter = 2
+size_flags_vertical = 0
+columns = 3
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 1

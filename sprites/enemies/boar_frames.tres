@@ -1,6 +1,58 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://sr8bygkbo7c4"]
 
-[ext_resource type="Texture2D" path="res://sprites/enemies/boar.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://c68tc7ew6v0y3" path="res://sprites/enemies/boar.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="Atlas_17"]
+atlas = ExtResource("1")
+region = Rect2(816, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_18"]
+atlas = ExtResource("1")
+region = Rect2(864, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_19"]
+atlas = ExtResource("1")
+region = Rect2(912, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_20"]
+atlas = ExtResource("1")
+region = Rect2(960, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_23"]
+atlas = ExtResource("1")
+region = Rect2(1104, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_24"]
+atlas = ExtResource("1")
+region = Rect2(1152, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_25"]
+atlas = ExtResource("1")
+region = Rect2(1200, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_26"]
+atlas = ExtResource("1")
+region = Rect2(1248, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_27"]
+atlas = ExtResource("1")
+region = Rect2(1296, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_21"]
+atlas = ExtResource("1")
+region = Rect2(1008, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_22"]
+atlas = ExtResource("1")
+region = Rect2(1056, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_4"]
+atlas = ExtResource("1")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="Atlas_5"]
+atlas = ExtResource("1")
+region = Rect2(240, 0, 48, 48)
 
 [sub_resource type="AtlasTexture" id="Atlas_0"]
 atlas = ExtResource("1")
@@ -17,14 +69,6 @@ region = Rect2(96, 0, 48, 48)
 [sub_resource type="AtlasTexture" id="Atlas_3"]
 atlas = ExtResource("1")
 region = Rect2(144, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_4"]
-atlas = ExtResource("1")
-region = Rect2(192, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_5"]
-atlas = ExtResource("1")
-region = Rect2(240, 0, 48, 48)
 
 [sub_resource type="AtlasTexture" id="Atlas_6"]
 atlas = ExtResource("1")
@@ -70,55 +114,124 @@ region = Rect2(720, 0, 48, 48)
 atlas = ExtResource("1")
 region = Rect2(768, 0, 48, 48)
 
-[sub_resource type="AtlasTexture" id="Atlas_17"]
-atlas = ExtResource("1")
-region = Rect2(816, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_18"]
-atlas = ExtResource("1")
-region = Rect2(864, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_19"]
-atlas = ExtResource("1")
-region = Rect2(912, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_20"]
-atlas = ExtResource("1")
-region = Rect2(960, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_21"]
-atlas = ExtResource("1")
-region = Rect2(1008, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_22"]
-atlas = ExtResource("1")
-region = Rect2(1056, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_23"]
-atlas = ExtResource("1")
-region = Rect2(1104, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_24"]
-atlas = ExtResource("1")
-region = Rect2(1152, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_25"]
-atlas = ExtResource("1")
-region = Rect2(1200, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_26"]
-atlas = ExtResource("1")
-region = Rect2(1248, 0, 48, 48)
-
-[sub_resource type="AtlasTexture" id="Atlas_27"]
-atlas = ExtResource("1")
-region = Rect2(1296, 0, 48, 48)
-
 [resource]
-animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_0")}, {"duration": 1.0, "texture": SubResource("Atlas_1")}, {"duration": 1.0, "texture": SubResource("Atlas_2")}, {"duration": 1.0, "texture": SubResource("Atlas_3")}], "loop": false, "name": &"spawn", "speed": 12.5},
-{"frames": [{"duration": 2.0, "texture": SubResource("Atlas_4")}, {"duration": 2.0, "texture": SubResource("Atlas_5")}], "loop": true, "name": &"idle", "speed": 10.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_6")}, {"duration": 1.0, "texture": SubResource("Atlas_7")}, {"duration": 1.0, "texture": SubResource("Atlas_8")}, {"duration": 1.0, "texture": SubResource("Atlas_9")}, {"duration": 1.0, "texture": SubResource("Atlas_10")}, {"duration": 1.0, "texture": SubResource("Atlas_11")}, {"duration": 1.0, "texture": SubResource("Atlas_12")}, {"duration": 1.0, "texture": SubResource("Atlas_13")}], "loop": true, "name": &"walk", "speed": 14.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_14")}, {"duration": 1.0, "texture": SubResource("Atlas_15")}, {"duration": 6.0, "texture": SubResource("Atlas_16")}], "loop": false, "name": &"windup", "speed": 16.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_17")}, {"duration": 1.0, "texture": SubResource("Atlas_18")}, {"duration": 1.0, "texture": SubResource("Atlas_19")}, {"duration": 1.0, "texture": SubResource("Atlas_20")}], "loop": false, "name": &"attack", "speed": 18.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_21")}, {"duration": 1.0, "texture": SubResource("Atlas_22")}], "loop": false, "name": &"hurt", "speed": 17.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_23")}, {"duration": 1.0, "texture": SubResource("Atlas_24")}, {"duration": 1.0, "texture": SubResource("Atlas_25")}, {"duration": 1.0, "texture": SubResource("Atlas_26")}, {"duration": 1.0, "texture": SubResource("Atlas_27")}], "loop": false, "name": &"death", "speed": 16.0}]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_17")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_18")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_19")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_20")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_23")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_24")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_25")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_26")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_27")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_21")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_22")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 17.0
+}, {
+"frames": [{
+"duration": 2.0,
+"texture": SubResource("Atlas_4")
+}, {
+"duration": 2.0,
+"texture": SubResource("Atlas_5")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_3")
+}],
+"loop": 0,
+"name": &"spawn",
+"speed": 12.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_12")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_13")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_14")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_15")
+}, {
+"duration": 6.0,
+"texture": SubResource("Atlas_16")
+}],
+"loop": 0,
+"name": &"windup",
+"speed": 16.0
+}]

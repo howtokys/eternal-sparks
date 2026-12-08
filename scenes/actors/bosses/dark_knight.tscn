@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="2"]
+[ext_resource type="SpriteFrames" path="res://sprites/enemies/dark_knight_frames.tres" id="3"]
+[ext_resource type="Texture2D" path="res://sprites/enemies/dark_knight_sword.png" id="4"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(20, 12)
+
+[sub_resource type="RectangleShape2D" id="Hurt"]
+size = Vector2(27, 35)
+
+[node name="DarkKnight" groups=["boss"] instance=ExtResource("1")]
+script = ExtResource("2")
+boss_name = "Dark Knight"
+moves = Array[int]([0, 1, 2])
+warning_color = Color(0.75, 0.49, 1.0, 1)
+move_speed = 38.0
+sight_range = 480.0
+held_weapon = ExtResource("4")
+weapon_grip = Vector2(12, -10)
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+position = Vector2(0, -13)
+sprite_frames = ExtResource("3")
+
+[node name="BodyCollisionShape" parent="." index="1"]
+shape = SubResource("Body")
+
+[node name="CollisionShape2D" parent="HurtBox" index="0"]
+position = Vector2(0, -12)
+shape = SubResource("Hurt")
+
+[node name="HealthComponent" parent="." index="4"]
+max_health = 30

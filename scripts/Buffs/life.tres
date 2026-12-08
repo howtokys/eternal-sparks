@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"life"
 buff_name = "Life"
-description = "Gain 1 max HP per level. Regenerate health faster with each level."
+description = "Gain 1 max HP per level. Heal 1 HP after clearing a combat room."
 max_level = 3
 buff_icon = ExtResource("icon")
