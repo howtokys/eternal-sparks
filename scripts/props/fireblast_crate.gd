@@ -5,7 +5,6 @@ extends StaticBody2D
 @onready var hurt_box: Area2D = $HurtBox
 
 const EXPLOSION = preload("uid://bm54psv80h73n")
-const CRATE_LOOT := preload("res://scripts/props/crate_loot.gd")
 @export var status_effect: StatusEffect  
 
 var is_broken: bool = false
@@ -36,7 +35,6 @@ func _explode(area: Area2D) -> void:
 	explosion.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	explosion.global_position = global_position
 	explosion.reset_physics_interpolation()
-	CRATE_LOOT.drop_at(self, sprite_2d.global_position)
 	GlobalData.request_save()
 	
 	await get_tree().process_frame
