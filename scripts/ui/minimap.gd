@@ -1,13 +1,17 @@
 extends Control
 
 const VISITED_RADIUS := 4
+const LOCAL_TILE_SIZE := 4.0
 const UNVISITED_BRIGHTNESS := 0.24
 const PANEL_COLOR := Color("#18151e")
 const FRAME_COLOR := Color("#9b7f5d")
 const FLOOR_COLOR := Color("#c6b798")
-const WALL_COLOR := Color("#544b59")
+const WALL_COLOR := Color("#60556b")
 const PLAYER_COLOR := Color("#8bf3e2")
 const CHEST_COLOR := Color("#ffc65f")
+const ENEMY_COLOR := Color("#ff776a")
+const BOSS_COLOR := Color("#eca1ff")
+const LABEL_COLOR := Color("#e2cba5")
 const MARKER_OUTLINE := Color("#211923")
 
 var level: Node
@@ -21,6 +25,7 @@ var map_texture: ImageTexture
 var layout_dirty := true
 var layer_bounds: Dictionary[TileMapLayer, Rect2i] = {}
 var last_reveal_cell: Variant = null
+var overview_open := false
 
 func _ready() -> void:
 	hide()
@@ -28,11 +33,24 @@ func _ready() -> void:
 	get_tree().node_removed.connect(_on_layer_added_or_removed)
 	resized.connect(queue_redraw)
 
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.is_action_pressed(&"map_overview"):
+		return
+	overview_open = not overview_open
+	queue_redraw()
+	get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		overview_open = false
+		queue_redraw()
+
 func _process(_delta: float) -> void:
 	var current_level := get_tree().current_scene
 	if not is_instance_valid(level) or level != current_level:
 		level = current_level
 		player = null
+		overview_open = false
 		revealed.clear()
 		layout_dirty = true
 	if level == null:
@@ -147,24 +165,85 @@ func _map_position(world_position: Vector2) -> Vector2:
 func _draw() -> void:
 	if not is_instance_valid(grid) or tiles.is_empty():
 		return
+	if overview_open:
+		_draw_overview()
+		return
 
-	draw_rect(Rect2(Vector2.ZERO, size), FRAME_COLOR)
-	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), PANEL_COLOR)
-	var inner := size - Vector2(12, 12)
-	var scale_to_fit := minf(inner.x / bounds.size.x, inner.y / bounds.size.y)
-	if scale_to_fit >= 1.0:
-		scale_to_fit = floorf(scale_to_fit)
-	var map_size := Vector2(bounds.size) * scale_to_fit
-	var origin := ((size - map_size) * 0.5).floor()
-	draw_texture_rect(map_texture, Rect2(origin, map_size), false)
+	var panel := Rect2(Vector2.ZERO, size)
+	var inner := panel.grow(-4.0)
+	inner.size.y -= 11.0
+	_draw_panel(panel)
+	_draw_label("Tab  Map", panel, panel.end.y - 4.0, 8)
+	if is_instance_valid(player):
+		var center := inner.get_center().round()
+		var origin := (center - _map_position(player.global_position) * LOCAL_TILE_SIZE).round()
+		_draw_map(inner, origin, LOCAL_TILE_SIZE, true)
+		_draw_dot(center, 2.5, PLAYER_COLOR)
 
+func _draw_overview() -> void:
+	var viewport_size := get_parent_area_size()
+	var available := (viewport_size - Vector2(48, 96)).max(Vector2(64, 64))
+	var panel_size := available.min(Vector2(520, 288))
+	var corner := ((viewport_size - panel_size) * 0.5 + Vector2(0, 24)).round() - position
+	var panel := Rect2(corner, panel_size)
+	var inner := Rect2(panel.position + Vector2(12, 32), panel.size - Vector2(24, 54))
+	var scale_to_fit := minf(inner.size.x / bounds.size.x, inner.size.y / bounds.size.y)
+	var origin := inner.get_center() - Vector2(bounds.size) * scale_to_fit * 0.5
+	_draw_panel(panel)
+	_draw_label("Floor Map", panel, panel.position.y + 29, 14)
+	_draw_label("Tab  Close", panel, panel.end.y - 8, 9)
+	_draw_map(inner, origin, scale_to_fit, false)
+	if is_instance_valid(player):
+		var marker := origin + _map_position(player.global_position) * scale_to_fit
+		_draw_dot(marker.clamp(inner.position + Vector2(4, 4), inner.end - Vector2(4, 4)), 2.5, PLAYER_COLOR)
+
+func _draw_panel(panel: Rect2) -> void:
+	draw_rect(panel, FRAME_COLOR)
+	draw_rect(panel.grow(-1.0), PANEL_COLOR)
+
+func _draw_label(label: String, panel: Rect2, baseline: float, font_size: int) -> void:
+	draw_string(get_theme_default_font(), Vector2(panel.position.x, baseline), label,
+		HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, font_size, LABEL_COLOR)
+
+func _draw_map(inner: Rect2, origin: Vector2, tile_size: float, show_enemies: bool) -> void:
+	var full_map := Rect2(origin, Vector2(bounds.size) * tile_size)
+	var visible_map := full_map.intersection(inner)
+	if visible_map.has_area():
+		var source := Rect2((visible_map.position - origin) / tile_size, visible_map.size / tile_size)
+		draw_texture_rect_region(map_texture, visible_map, source)
+	var marker_bounds := inner.grow(-4.0)
 	for node in get_tree().get_nodes_in_group("chest"):
 		var chest := node as Node2D
 		if chest != null and level.is_ancestor_of(chest) and revealed.has(_cell_at(chest.global_position)):
-			_draw_dot(origin + _map_position(chest.global_position) * scale_to_fit, 2.0, CHEST_COLOR)
-	if is_instance_valid(player):
-		var position_on_map := origin + _map_position(player.global_position) * scale_to_fit
-		_draw_dot(position_on_map.clamp(Vector2(4, 4), size - Vector2(4, 4)), 2.5, PLAYER_COLOR)
+			var marker := (origin + _map_position(chest.global_position) * tile_size).round()
+			if marker_bounds.has_point(marker):
+				_draw_dot(marker, 2.0, CHEST_COLOR)
+	if show_enemies:
+		_draw_enemies(marker_bounds, origin, tile_size)
+
+func _draw_enemies(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> void:
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as DungeonEnemy
+		if not _shows_enemy(enemy):
+			continue
+		var marker := (origin + _map_position(enemy.global_position) * tile_size).round()
+		if not marker_bounds.has_point(marker):
+			continue
+		if enemy is DungeonBoss:
+			_draw_diamond(marker, 4.0, MARKER_OUTLINE)
+			_draw_diamond(marker, 3.0, BOSS_COLOR)
+		else:
+			_draw_dot(marker, 1.5, ENEMY_COLOR)
+
+func _shows_enemy(enemy: DungeonEnemy) -> bool:
+	return enemy != null and level.is_ancestor_of(enemy) and enemy.encounter_active \
+		and not enemy.defeated and enemy.is_visible_in_tree()
+
+func _draw_diamond(center: Vector2, radius: float, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2.UP * radius, center + Vector2.RIGHT * radius,
+		center + Vector2.DOWN * radius, center + Vector2.LEFT * radius,
+	]), color)
 
 func _draw_dot(center: Vector2, radius: float, color: Color) -> void:
 	draw_circle(center.round(), radius + 1.0, MARKER_OUTLINE)
