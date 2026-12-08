@@ -1,28 +1,19 @@
-# eternal-sparks
+# Eternal Sparks
 
-A Godot roguelike.
+![Eternal Sparks main menu artwork](sprites/ui/backgrounds/main_menu_background.jpg)
 
-| Location | Contents |
-| --- | --- |
-| `scenes/levels/` | Standalone rooms and the procedural dungeon |
-| `scenes/actors/` | Player, enemies, and bosses |
-| `scenes/practice/` | Enemy Playground and Weapon Range |
-| `scenes/ui/`, `scenes/shop/` | Interface and shop scenes |
-| `scenes/combat/`, `scenes/effects/`, `scenes/items/`, `scenes/props/` | Reusable gameplay scenes |
-| `scripts/` | Gameplay code grouped by feature |
-| `sprites/`, `sounds/`, `fonts/`, `Shaders/` | Runtime art, audio, fonts, and shaders |
-| `resources/` | Loot, currency, and status-effect resources |
-| `enemies_webp/`, `player_characters/` | Source sprites |
-| `tools/`, `tests/`, `docs/` | Generators, regression checks, and project notes |
+**[Play Eternal Sparks in your browser](https://example.com/eternal-sparks)**
 
-Open [Enemy Playground](scenes/practice/Enemy_Playground.tscn) or [Weapon Range](scenes/practice/Weapon_Range.tscn) and press **F6** to run that scene.
+Eternal Sparks is a pixel-art action roguelike. Fight through three procedurally arranged floors, build a loadout as you go, and defeat the Dark Knight, Goblin Giant, and Zombie Man.
 
-Right-click for a short, mana-free strike with any weapon equipped. When an enemy crowds the muzzle, strike to push it back and make room to fire.
+## The game loop
 
-**New Game** starts a three-floor run through Forest, Ice, and Frozen Ruins. Choose a Pistol, Spear, or Ember Staff, then pick a starting buff. Defeat the Dark Knight, Goblin Giant, and Zombie Man in order. The first two bosses award a buff and open a floor summary with **Descend** and **Save & Menu**. Victory shows the totals for the whole run.
+Start with a Pistol, Spear, or Ember Staff and pick a buff. Clear enemy waves, open chests for weapons, and spend coins at the trader before each boss. Beat the boss to descend from Forest to Ice to Frozen Ruins. Clear all three floors to finish the run.
 
-Weapons, buffs, coins, and health carry between floors. Shield and mana refill when you descend. Clear combat rooms for weapons, optional branches for buffs, and the final room before each boss for a visit to the trader. Each floor's trader also offers a small selection of pacts.
+## Every run plays differently
 
-**Continue** restores the current floor, layout, cleared rooms, rewards, loadout, and stats from the latest safe checkpoint. Quitting during a fight resumes from the checkpoint before combat. **Save & Menu** on a floor summary resumes at that summary.
+Room layouts, loot, and buff choices change from run to run. A different weapon or pact can change how you approach the same fight. Gems earned along the way carry across runs and unlock cosmetic knight skins in the Wardrobe. **Continue** picks up from your latest checkpoint.
 
-Settings saves separate Master, Music, Effects, and UI volumes. Each floor and boss encounter has its own music. The new loops and cues can be regenerated with `node tools/generate_audio.mjs`.
+## Play locally
+
+Open `project.godot` in Godot 4.7 and press **F5**.
