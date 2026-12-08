@@ -5,7 +5,6 @@ const MENU := "res://scenes/ui/Main-Menu.tscn"
 const PICKUP := "res://scenes/items/pickup.tscn"
 const LOOT := "res://resources/loot/Crate_loot/"
 const PLACEMENT := preload("res://scripts/levels/reward_placement.gd")
-const WEAPON_LOOT := preload("res://scripts/weapons/weapon_loot.gd")
 const CRATE := "res://scenes/props/crate.tscn"
 
 var failed := false
@@ -160,32 +159,23 @@ func test_crate_rolls() -> void:
 	const SAMPLES := 100000
 	var crate := (load(CRATE) as PackedScene).instantiate()
 	var loot := load("res://scripts/props/crate_loot.gd")
-	var tiers := {}
-	for tier in WEAPON_LOOT.POOLS.size():
-		for weapon in WEAPON_LOOT.POOLS[tier]:
-			tiers[weapon] = tier
+	var candidates: Array[ItemData] = crate.possible_loot.duplicate()
+	candidates.append(ItemData.from_weapon(preload("res://scripts/weapons/data/pistol.tres")))
 	for level in range(4):
 		seed(617 + level)
-		var counts: Array[int] = [0, 0, 0]
 		var potions := 0
 		var unexpected := 0
 		for roll in SAMPLES:
-			var drop: ItemData = loot.roll(level, crate.possible_loot)
+			var drop: ItemData = loot.roll(level, candidates)
 			if drop == null:
 				continue
-			if tiers.has(drop.weapon_data):
-				counts[tiers[drop.weapon_data]] += 1
-			elif crate.possible_loot.has(drop) and drop.weapon_data == null:
+			if crate.possible_loot.has(drop) and drop.weapon_data == null:
 				potions += 1
 			else:
 				unexpected += 1
-		var brown := counts[0] * 100.0 / SAMPLES
-		var blue := counts[1] * 100.0 / SAMPLES
-		var gold := counts[2] * 100.0 / SAMPLES
-		check(absf(brown - (15.0 + level)) <= 0.4 and absf(blue - 7.0) <= 0.4
-			and absf(gold - 5.0) <= 0.4 and potions > 0 and unexpected == 0,
-			"crate rolls at Looting %d: %.2f%% Brown, %.2f%% Blue, %.2f%% Gold, with potion fallback" %
-			[level, brown, blue, gold])
+		var observed := potions * 100.0 / SAMPLES
+		check(absf(observed - (1.0 + 0.35 * level)) <= 0.15 and unexpected == 0,
+			"crate rolls at Looting %d: %.2f%% potions, no weapons" % [level, observed])
 	crate.free()
 
 func test_crate_checkpoint(state: Node) -> void:
@@ -202,27 +192,27 @@ func test_crate_checkpoint(state: Node) -> void:
 	if crate == null:
 		return
 	var position := crate.get_node("Sprite2D").global_position as Vector2
-	# This seed produces a weapon through the real break and debris path.
+	# This seed produces a potion through the real break and debris path.
 	seed(5)
 	crate.break_from_impact()
 	crate.break_from_impact()
 	await settle()
-	var drops := weapons_at(dungeon, position)
-	check(drops.size() == 1, "breaking the same crate twice leaves exactly one uncollected weapon")
+	var drops := potions_at(dungeon, position)
+	check(drops.size() == 1, "breaking the same crate twice leaves exactly one uncollected potion")
 	if drops.size() != 1:
 		return
-	var weapon_id: String = drops[0].data.weapon_data.id
+	var potion_path: String = drops[0].data.resource_path
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.save_path))
 	check(saved.forest_progress.broken_crates.has(String(path)), "breaking a crate requests a checkpoint")
-	check(state.save_game(), "the run saves with the crate weapon still on the ground")
+	check(state.save_game(), "the run saves with the crate potion still on the ground")
 	await resume_checkpoint(state)
 	dungeon = current_scene
-	drops = weapons_at(dungeon, position)
+	drops = potions_at(dungeon, position)
 	check(dungeon.get_node_or_null(path) == null, "the crate stays broken on Continue")
-	check(drops.size() == 1 and drops[0].data.weapon_data.id == weapon_id,
-		"Continue restores the same uncollected crate weapon at its original position")
+	check(drops.size() == 1 and drops[0].data.resource_path == potion_path,
+		"Continue restores the same uncollected crate potion at its original position")
 
-func weapons_at(dungeon: Node2D, position: Vector2) -> Array[Node]:
+func potions_at(dungeon: Node2D, position: Vector2) -> Array[Node]:
 	return dungeon.get_children().filter(func(node):
-		return node.scene_file_path == PICKUP and node.data != null and node.data.weapon_data != null \
+		return node.scene_file_path == PICKUP and node.data != null and node.data.item_type != ItemData.Type.GUN \
 			and node.global_position.is_equal_approx(position))
