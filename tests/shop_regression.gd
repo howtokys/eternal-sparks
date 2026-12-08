@@ -874,7 +874,9 @@ func _test_new_game_and_restart() -> void:
 		"New Game checkpoints at the Forest entrance with the generated seed")
 	var starter := tree.current_scene.get_node("LevelUI/PauseLayer/StarterSelection")
 	check(tree.paused and starter.get_node("%Cards").get_child_count() == 3, "New Game offers three starting weapons")
-	var starter_id: String = starter.options[1].id
+	check(starter.OPTIONS.map(func(weapon: WeaponData) -> String: return weapon.id)
+		== ["spear", "long_katana", "pistol"], "the same three weapons are offered at the start of each run")
+	var starter_id: String = starter.OPTIONS[1].id
 	key(KEY_RIGHT)
 	key(KEY_ENTER)
 	await starter.tree_exited
@@ -1162,8 +1164,8 @@ func _test_projectile_buffs() -> void:
 			else:
 				count.y += 1
 		counts.append(count)
-	check(counts[0].x > 0 and counts[1].x > counts[0].x and counts[1].y > counts[0].y,
-		"Looting boosts crate weapon odds and the potion fallback")
+	check(counts[0].x == 0 and counts[1].x == 0 and counts[0].y > 0 and counts[1].y > counts[0].y,
+		"Looting boosts crate potion odds and crates never roll weapons")
 	for buff in BuffManager.CLEAR_POOL:
 		if buff.buff_id not in [&"ricochet", &"deadly_strike"]:
 			manager.add_buff(buff)

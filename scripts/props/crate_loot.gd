@@ -1,32 +1,27 @@
 extends RefCounted
 
 const PICKUP := preload("res://scenes/items/pickup.tscn")
-const WEAPON_LOOT := preload("res://scripts/weapons/weapon_loot.gd")
-const DROP_RATE_MULTIPLIER := 0.97
-const BROWN_WEAPON_CHANCE := 0.15
-const BLUE_WEAPON_CHANCE := 0.07
-const GOLD_WEAPON_CHANCE := 0.05
+const POTION_DROP_CHANCE := 0.01
+const LOOTING_BONUS_PER_LEVEL := 0.35
 
 static func roll(looting: int, possible_loot: Array[ItemData]) -> ItemData:
-	var drop_roll := randf()
-	if drop_roll >= DROP_RATE_MULTIPLIER:
+	if randf() >= POTION_DROP_CHANCE * (1.0 + LOOTING_BONUS_PER_LEVEL * looting):
 		return null
-	# Rescale the remaining rolls so weapon tiers and the potion fallback keep their proportions.
-	var weapon_roll := drop_roll / DROP_RATE_MULTIPLIER
-	var brown_cutoff := BROWN_WEAPON_CHANCE + looting * 0.01
-	var blue_cutoff := brown_cutoff + BLUE_WEAPON_CHANCE
-	if weapon_roll < brown_cutoff:
-		return WEAPON_LOOT.roll(WEAPON_LOOT.Tier.BROWN)
-	if weapon_roll < blue_cutoff:
-		return WEAPON_LOOT.roll(WEAPON_LOOT.Tier.BLUE)
-	if weapon_roll < blue_cutoff + GOLD_WEAPON_CHANCE:
-		return WEAPON_LOOT.roll(WEAPON_LOOT.Tier.GOLD)
-
-	var candidates: Array[ItemData] = []
+	var potions: Array[ItemData] = []
+	var total_weight := 0
 	for item in possible_loot:
-		if randf() * 100.0 < item.drop_chance_weight * (1.0 + 0.35 * looting):
-			candidates.append(item)
-	return candidates.pick_random() if not candidates.is_empty() else null
+		if item == null or item.item_type == ItemData.Type.GUN or item.drop_chance_weight <= 0:
+			continue
+		potions.append(item)
+		total_weight += item.drop_chance_weight
+	if total_weight == 0:
+		return null
+	var selection := randi_range(0, total_weight - 1)
+	for potion in potions:
+		selection -= potion.drop_chance_weight
+		if selection < 0:
+			return potion
+	return null
 
 static func drop_at(crate: Node2D, point: Vector2, possible_loot: Array[ItemData] = []) -> void:
 	var player := GlobalData.player
