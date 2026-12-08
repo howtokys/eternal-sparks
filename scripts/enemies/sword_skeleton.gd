@@ -38,7 +38,7 @@ func _hunt(delta: float) -> void:
 	if not spot_player():
 		investigate_or_roam(delta)
 		return
-	if global_position.distance_squared_to(last_seen) > attack_range * attack_range:
+	if global_position.distance_squared_to(last_seen) > attack_range * attack_range or not has_clear_path(last_seen):
 		move_along_route(last_seen, delta)
 		return
 	swing_direction = global_position.direction_to(last_seen)

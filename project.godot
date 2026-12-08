@@ -24,6 +24,7 @@ buses/default_bus_layout="uid://bbewdd3kayc2o"
 GlobalData="*uid://dnqiflf4bxgab"
 Audio="*uid://cwefoktc0y7vs"
 Preferences="*res://scripts/core/preferences.gd"
+PlayerProfile="*res://scripts/core/player_profile.gd"
 
 [display]
 

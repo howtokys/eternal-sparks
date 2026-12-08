@@ -2,11 +2,6 @@ extends Node2D
 
 const PICKUP := preload("res://scenes/items/pickup.tscn")
 const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
-const CHARACTERS := {
-	"Knight": preload("res://sprites/player/knight_0_frames.tres"),
-	"Elite Knight": preload("res://sprites/player/knight_1_frames.tres"),
-	"Cappy Knight": preload("res://sprites/player/knight_31_frames.tres"),
-}
 const ENCOUNTERS := {
 	"All lower enemies": [
 		preload("res://scenes/actors/enemies/enemy.tscn"), preload("res://scenes/actors/enemies/boar.tscn"),
@@ -34,9 +29,9 @@ func _ready() -> void:
 	for name in ENCOUNTERS:
 		roster.add_item(name)
 	roster.select(0)
-	for name in CHARACTERS:
-		character_picker.add_item(name)
-	character_picker.select(0)
+	for skin in PlayerProfile.SKINS.values():
+		character_picker.add_item(skin.name)
+	character_picker.select(PlayerProfile.SKINS.keys().find(PlayerProfile.equipped))
 	character_picker.item_selected.connect(_select_character)
 	%Start.pressed.connect(start_encounter)
 	%Refill.pressed.connect(refill)
@@ -51,7 +46,7 @@ func _ready() -> void:
 			add_child(item)
 
 func _select_character(index: int) -> void:
-	var frames: SpriteFrames = CHARACTERS[character_picker.get_item_text(index)]
+	var frames: SpriteFrames = PlayerProfile.SKINS.values()[index].frames
 	player.get_node("AnimatedSprite2D").set_character_frames(frames)
 
 func refill() -> void:

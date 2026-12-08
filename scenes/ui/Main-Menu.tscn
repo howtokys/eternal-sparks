@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dk5xtmglx0vej" path="res://scripts/ui/main_menu.gd" id="menu"]
 [ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="settings"]
+[ext_resource type="Script" path="res://scripts/ui/wardrobe.gd" id="wardrobe"]
 [ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="font"]
 [ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
@@ -218,6 +219,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Continue"
 
+[node name="Wardrobe" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "Wardrobe"
+
 [node name="Settings" type="Button" parent="ArtworkBounds/Artwork/Actions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 28)
@@ -336,6 +343,52 @@ accessibility_name = "Menus and reward sounds volume"
 [node name="Back" type="Button" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 23)
+layout_mode = 2
+text = "Back"
+
+[node name="WardrobeMenu" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -297.0
+offset_top = 20.0
+offset_right = -20.0
+grow_horizontal = 0
+script = ExtResource("wardrobe")
+
+[node name="Content" type="VBoxContainer" parent="ArtworkBounds/Artwork/WardrobeMenu"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WardrobeHeading" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 16
+text = "Wardrobe"
+horizontal_alignment = 1
+
+[node name="GemBalance" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
+horizontal_alignment = 1
+
+[node name="SkinRows" type="VBoxContainer" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WardrobeFeedback" type="Label" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+
+[node name="WardrobeBack" type="Button" parent="ArtworkBounds/Artwork/WardrobeMenu/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 text = "Back"
 

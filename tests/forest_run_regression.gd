@@ -97,6 +97,7 @@ func run() -> void:
 		quit(1)
 	)
 	var state := root.get_node("GlobalData")
+	var profile := root.get_node("PlayerProfile")
 	state.save_path = "user://forest_route_test.json"
 	for seed_value in range(1,17):
 		state.start_new_run()
@@ -305,7 +306,9 @@ func run() -> void:
 		state.add_money(17)
 		check(state.try_spend_money(5) and floor.floor_stats().coins == pre_boss.coins + 17,
 			"spending does not reduce coins earned")
+		var gems_before: int = profile.gems
 		boss.take_damage(999)
+		check(profile.gems == gems_before + number + 1, "boss %d immediately banks its gem reward" % number)
 		if number < 3:
 			var picker: Control
 			for i in range(75):
@@ -345,6 +348,7 @@ func run() -> void:
 			state.start_new_run()
 			current_scene.continue_button.pressed.emit()
 			await scene_changed
+			check(profile.gems == gems_before + number + 1, "Continue keeps the boss reward banked without granting it again")
 			floor = current_scene as Node2D
 			unit = state.player as CharacterBody2D
 			summary = floor.floor_summary

@@ -86,6 +86,22 @@ func run() -> void:
 	check(skeleton.last_seen == Vector2.INF and skeleton.position.distance_to(skeleton.spawn_position) <= 26.0,
 		"skeleton forgets the target and returns to its patrol area")
 
+	await make_room(Vector2(260, 104))
+	skeleton = spawn(ACTORS + "enemies/enemy.tscn", Vector2(64, 104))
+	wall(Vector2(112, 104), Vector2(16, 72))
+	skeleton.hunting_in_encounter = true
+	var damage := [0]
+	player.shield_stats_changed.connect(func(value: int, _maximum: int):
+		if value < 5:
+			damage[0] += 1
+	)
+	await step(24)
+	check(skeleton.last_seen.is_finite() and not skeleton.has_clear_path(skeleton.last_seen),
+		"an active wave tracks a distant player even behind cover")
+	await step(410)
+	check(skeleton.position.x > 120.0 and damage[0] > 0,
+		"an active skeleton routes around the obstruction and reaches a far-corner player")
+
 	await make_room(Vector2(128, 100))
 	var shark = spawn(ACTORS + "enemies/gun_shark.tscn", Vector2(104, 100))
 	# Direct retreat is blocked, but the shark can back away around the crate.

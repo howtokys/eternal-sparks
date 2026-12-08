@@ -72,6 +72,7 @@ var temp_speed_time_left: float = 0.0
 
 
 func _ready() -> void:
+	$AnimatedSprite2D.set_character_frames(PlayerProfile.equipped_frames())
 	if uses_combat_economy:
 		max_shield = 3
 		max_mana = 60.0

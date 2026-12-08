@@ -70,8 +70,10 @@ var completed_stats: Dictionary = {}
 var floor_summary: Control
 var leaving_floor := false
 var starter_selected := false
+var gem_notice: Tween
 
 func _ready() -> void:
+	GlobalData.ensure_run_id()
 	if GlobalData.forest_seed == 0:
 		GlobalData.forest_seed = maxi(1, randi())
 	floor_number = GlobalData.dungeon_floor
@@ -595,10 +597,27 @@ func _enemy_died(id: StringName, index: int, enemy: DungeonEnemy) -> void:
 	for gate in state.gates:
 		gate.set_closed(false)
 	if state.reward == Reward.BOSS:
+		_bank_gems("boss_%d" % floor_number)
 		_win_after_boss(enemy)
 	else:
+		_bank_gems("first_combat")
 		Audio.play_ui(Audio.ROOM_CLEAR, -4.0)
 		_offer_reward.call_deferred(state)
+
+func _bank_gems(milestone: String) -> void:
+	var amount := PlayerProfile.grant(GlobalData.run_id, milestone)
+	if amount <= 0:
+		return
+	var notice: Label = %GemNotice
+	if is_instance_valid(gem_notice):
+		gem_notice.kill()
+	notice.text = "+%d gem banked" % amount if amount == 1 else "+%d gems banked" % amount
+	notice.modulate.a = 1.0
+	notice.show()
+	gem_notice = create_tween()
+	gem_notice.tween_interval(2.6)
+	gem_notice.tween_property(notice, "modulate:a", 0.0, 0.35)
+	gem_notice.tween_callback(notice.hide)
 
 func _claim_reward(state: RoomProgress) -> void:
 	if state.phase == Phase.CLEARED:
@@ -701,6 +720,7 @@ func _close_shop() -> void:
 func _show_wave(wave: Array) -> void:
 	for enemy in wave:
 		enemy.encounter_active = true
+		enemy.hunting_in_encounter = true
 		enemy.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
 		enemy.show()
 

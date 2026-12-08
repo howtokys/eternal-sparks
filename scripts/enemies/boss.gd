@@ -121,7 +121,7 @@ func _approach(delta: float) -> void:
 		return
 	var point := target_position()
 	var offset := point - global_position
-	if not navigation.contains_point(point) or offset.length_squared() > sight_range * sight_range:
+	if not navigation.contains_point(point) or (not hunting_in_encounter and offset.length_squared() > sight_range * sight_range):
 		animate(&"idle")
 		return
 	var toward := offset.normalized()

@@ -1285,6 +1285,13 @@ func _test_main_menu_focus() -> void:
 	key(KEY_DOWN)
 	check(menu.continue_button.has_focus(), "keyboard focus moves to Continue")
 	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(menu.wardrobe_button.has_focus(), "controller focus moves to Wardrobe")
+	joy_button(JOY_BUTTON_A)
+	check(menu.wardrobe_menu.visible and menu.wardrobe_menu.skin_buttons["knight"].has_focus(),
+		"controller opens Wardrobe with the equipped skin focused")
+	joy_button(JOY_BUTTON_B)
+	check(not menu.wardrobe_menu.visible and menu.wardrobe_button.has_focus(), "controller Back returns focus to Wardrobe")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
 	check(menu.settings_button.has_focus(), "controller focus moves to Settings")
 	joy_button(JOY_BUTTON_A)
 	check(settings.visible and settings.screen_mode.has_focus(), "controller opens Settings on the display selector")

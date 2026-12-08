@@ -41,6 +41,7 @@ var defeated_enemies: Dictionary = {}
 var sold_shop_stock: Dictionary = {}
 var save_path: String = SAVE_PATH
 var run_finished: bool = false
+var run_id := ""
 var save_pending: bool = false
 var money: int = 0
 var forest_seed: int = 0
@@ -73,6 +74,7 @@ func finish_run(victory := false, stats: Dictionary = {}) -> void:
 
 func start_new_run() -> void:
 	run_finished = false
+	run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	# The outgoing player must not repopulate the cleared run as it leaves the tree.
 	player = null
 	is_loading_save = false
@@ -103,6 +105,10 @@ func add_money(amount: int, earned := true) -> void:
 	if earned:
 		coins_earned.emit(amount)
 	request_save()
+
+func ensure_run_id() -> void:
+	if run_id.is_empty():
+		run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 
 
 func try_spend_money(amount: int) -> bool:
@@ -229,6 +235,7 @@ func save_game(next_floor := 0) -> bool:
 	var player_state: Dictionary = player.capture_run_state()
 	var position := player.global_position
 	var data := player_state.duplicate()
+	ensure_run_id()
 	data.merge({
 		"pos_x": position.x,
 		"pos_y": position.y,
@@ -241,6 +248,7 @@ func save_game(next_floor := 0) -> bool:
 		"clear_rewards": clear_rewards,
 		"defeated_enemies": defeated_enemies,
 		"forest_seed": forest_seed,
+		"run_id": run_id,
 		"forest_progress": next_progress,
 	})
 	if next_floor > 0:
@@ -276,7 +284,8 @@ func load_save_data() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	var payload := file.get_as_text()
+	var parsed: Variant = JSON.parse_string(payload)
 	file.close()
 	if not parsed is Dictionary:
 		return false
@@ -297,6 +306,10 @@ func load_save_data() -> bool:
 	var saved_progress: Variant = data.get("forest_progress")
 	forest_progress = saved_progress if saved_progress is Dictionary else {}
 	dungeon_floor = clampi(int(read_number(forest_progress, "floor", 1)), 1, 3)
+	var saved_id: Variant = data.get("run_id")
+	run_id = saved_id if saved_id is String and not saved_id.is_empty() else "legacy-" + payload.sha256_text()
+	if saved_scene_path == "res://scenes/levels/dungeon/main.tscn":
+		_restore_gem_milestones()
 	run_player_state = data
 	clear_rewards = _resolve_saved_rooms(data.get("clear_rewards"))
 	defeated_enemies = _resolve_saved_rooms(data.get("defeated_enemies"))
@@ -305,6 +318,24 @@ func load_save_data() -> bool:
 	money = maxi(0, int(read_number(data, "money", 0)))
 	money_changed.emit(money)
 	return true
+
+func _restore_gem_milestones() -> void:
+	var rooms: Variant = forest_progress.get("rooms", {})
+	var cleared_combat := dungeon_floor > 1
+	var cleared_boss := false
+	if rooms is Dictionary:
+		for id in rooms:
+			var record: Variant = rooms[id]
+			if not record is Dictionary or int(read_number(record, "phase", 0)) < 2:
+				continue
+			cleared_combat = cleared_combat or str(id).begins_with("combat_") or str(id) == "branch"
+			cleared_boss = cleared_boss or str(id) == "boss"
+	if cleared_combat:
+		PlayerProfile.grant(run_id, "first_combat")
+	for floor_number in range(1, dungeon_floor):
+		PlayerProfile.grant(run_id, "boss_%d" % floor_number)
+	if cleared_boss:
+		PlayerProfile.grant(run_id, "boss_%d" % dungeon_floor)
 
 
 func _resolve_saved_scene(value: Variant) -> String:

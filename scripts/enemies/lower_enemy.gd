@@ -91,7 +91,7 @@ func _hunt(delta: float) -> void:
 		return
 	var offset := last_seen - global_position
 	var distance := offset.length()
-	if distance > attack_range:
+	if distance > attack_range or not has_clear_path(last_seen):
 		move_along_route(last_seen, delta, 1.0, shot_range)
 		return
 	if role == Role.SHARK and distance < SHARK_MIN_RANGE and move_along_route(last_seen, delta, 1.0, shot_range):

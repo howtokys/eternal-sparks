@@ -28,6 +28,7 @@ var player: DungeonPlayer
 var knockback := Vector2.ZERO
 var defeated := false
 var encounter_active := true
+var hunting_in_encounter := false
 var room_path := ""
 var spawn_path := ""
 var recent_damage := 0
@@ -105,8 +106,10 @@ func spot_player() -> bool:
 	if not is_instance_valid(player):
 		return false
 	var point := target_position()
-	if not navigation.contains_point(point) or global_position.distance_squared_to(point) > sight_range * sight_range \
-			or not has_clear_path(point):
+	if not navigation.contains_point(point):
+		return false
+	if not hunting_in_encounter and (global_position.distance_squared_to(point) > sight_range * sight_range \
+			or not has_clear_path(point)):
 		return false
 	last_seen = point
 	search_left = SEARCH_TIME
