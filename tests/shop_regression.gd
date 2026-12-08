@@ -30,6 +30,13 @@ func key(code: Key) -> void:
 		event.pressed = down
 		get_tree().root.push_input(event, true)
 
+func joy_button(index: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = index
+		event.pressed = down
+		get_tree().root.push_input(event, true)
+
 func click(button: Button) -> void:
 	var viewport := get_tree().root
 	var point := button.get_global_rect().get_center()
@@ -169,6 +176,7 @@ func _run() -> void:
 	check(ProjectSettings.get_setting("application/run/main_scene") == MAIN_MENU,
 		"launching the project targets the Main Menu")
 	GlobalData.money_changed.connect(func(balance: int): balance_events.append(balance))
+	await _test_main_menu_focus()
 	await _test_screen_mode()
 	await _test_continue_without_save()
 	await load_room(FIRST_ROOM)
@@ -1210,6 +1218,22 @@ func _test_game_over() -> void:
 			check(tree.current_scene.scene_file_path == MAIN_MENU and not tree.current_scene.find_children("*", "AcceptDialog", true, false).is_empty(), "Continue after death stays on the menu")
 	GlobalData.start_new_run()
 
+func _test_main_menu_focus() -> void:
+	await load_room(MAIN_MENU)
+	var menu := get_tree().current_scene
+	var settings: Control = menu.settings_menu
+	check(menu.start_button.has_focus(), "main menu starts on New Game")
+	key(KEY_DOWN)
+	check(menu.continue_button.has_focus(), "keyboard focus moves to Continue")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(menu.settings_button.has_focus(), "controller focus moves to Settings")
+	joy_button(JOY_BUTTON_A)
+	check(settings.visible and settings.screen_mode.has_focus(), "controller opens Settings on the display selector")
+	joy_button(JOY_BUTTON_DPAD_DOWN)
+	check(settings.master_slider.has_focus(), "controller can reach the master volume slider")
+	joy_button(JOY_BUTTON_B)
+	check(not settings.visible and menu.settings_button.has_focus(), "controller Back returns focus to Settings on the main menu")
+
 func _test_screen_mode() -> void:
 	if DisplayServer.get_name() == "headless":
 		print("SKIP native window modes require a windowing display")
@@ -1222,7 +1246,7 @@ func _test_screen_mode() -> void:
 	var menu := get_tree().current_scene
 	click(menu.settings_button)
 	await settle()
-	var settings := menu.get_node("SettingsMenu")
+	var settings: Control = menu.settings_menu
 	var selector: OptionButton = settings.screen_mode
 	check(selector.get_selected_id() == Window.MODE_WINDOWED, "Settings initially reports the actual windowed mode")
 	get_tree().paused = true
@@ -1239,7 +1263,7 @@ func _test_screen_mode() -> void:
 		caption_stable = caption_stable and selector.text == "Fullscreen" and selector.selected == selector.get_item_index(Window.MODE_FULLSCREEN)
 	check(caption_stable and DisplayServer.window_get_mode(window.get_window_id()) == DisplayServer.WINDOW_MODE_FULLSCREEN, "fullscreen caption and selection survive native window notifications")
 	get_tree().paused = false
-	click(menu.get_node("SettingsMenu/VBoxContainer/Button"))
+	click(settings.back_button)
 	click(menu.settings_button)
 	await settle()
 	check(settings.is_visible_in_tree() and selector.text == "Fullscreen", "reopening Settings retains the visible Fullscreen caption")
@@ -1247,7 +1271,7 @@ func _test_screen_mode() -> void:
 	menu = get_tree().current_scene
 	click(menu.settings_button)
 	await settle()
-	settings = menu.get_node("SettingsMenu")
+	settings = menu.settings_menu
 	selector = settings.screen_mode
 	check(selector.get_selected_id() == Window.MODE_FULLSCREEN and selector.text == "Fullscreen", "a fresh Settings scene reads fullscreen from the window")
 	selector.grab_focus()

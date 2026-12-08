@@ -1,478 +1,318 @@
 [gd_scene format=3 uid="uid://cw64lvjtg5wvo"]
 
-[ext_resource type="Script" uid="uid://dk5xtmglx0vej" path="res://scripts/ui/main_menu.gd" id="1_4u1fl"]
-[ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="2_4u1fl"]
-[ext_resource type="Texture2D" uid="uid://bgv35iwlxuhip" path="res://sprites/backgrounds/background_concept.png" id="2_nwme3"]
-[ext_resource type="Texture2D" uid="uid://c0xur5jmwi1ob" path="res://sprites/Main-ui/menu_panel.png" id="3_lptr6"]
-[ext_resource type="Texture2D" uid="uid://be3m7ot7wwnim" path="res://sprites/Main-ui/button_normal.png" id="4_884px"]
-[ext_resource type="Texture2D" uid="uid://b8rgyvmltvhfa" path="res://sprites/Main-ui/button_pressed.png" id="5_40ee3"]
-[ext_resource type="Texture2D" uid="uid://1bl16y7oyn14" path="res://sprites/Main-ui/button_hover.png" id="6_lptr6"]
-[ext_resource type="Texture2D" uid="uid://bev3884d5ljw5" path="res://sprites/Main-ui/button_disabled.png" id="7_jdvs2"]
-[ext_resource type="Texture2D" uid="uid://dbigfb6kq6a35" path="res://sprites/Main-ui/title_frame.png" id="8_40ee3"]
-[ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="10_2j1qy"]
-[ext_resource type="Texture2D" uid="uid://dfy8fjqw6tsew" path="res://sprites/Main-ui/crystal_emblem.png" id="10_kle1k"]
-[ext_resource type="Texture2D" uid="uid://ctjk5tvnd2jst" path="res://sprites/Main-ui/icons/settings.png" id="10_pgwnv"]
-[ext_resource type="Texture2D" uid="uid://dbejjepguuwf4" path="res://sprites/Main-ui/icons/master_volume_icon.png" id="11_2j1qy"]
-[ext_resource type="Texture2D" uid="uid://nmcfyjc3l1vn" path="res://sprites/Main-ui/divider.png" id="11_h7lvb"]
-[ext_resource type="Texture2D" uid="uid://bmh41yde2o574" path="res://sprites/Main-ui/icons/music_volume_icon.png" id="12_vtt1y"]
-[ext_resource type="AudioStream" uid="uid://ctuar7kq0oro7" path="res://sounds/ui/menu_hover.wav" id="16_8sq5u"]
-[ext_resource type="AudioStream" uid="uid://b2locg3j02rw2" path="res://sounds/ui/menu_click.wav" id="16_vtt1y"]
+[ext_resource type="Script" uid="uid://dk5xtmglx0vej" path="res://scripts/ui/main_menu.gd" id="menu"]
+[ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="settings"]
+[ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="font"]
+[ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
+[ext_resource type="AudioStream" uid="uid://ctuar7kq0oro7" path="res://sounds/ui/menu_hover.wav" id="hover"]
+[ext_resource type="AudioStream" uid="uid://b2locg3j02rw2" path="res://sounds/ui/menu_click.wav" id="click"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_b08ru"]
-texture = ExtResource("2_nwme3")
-modulate_color = Color(0.90359825, 0.90359825, 0.9035982, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_v88s1"]
-texture = ExtResource("4_884px")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ifa52"]
-texture = ExtResource("5_40ee3")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_iiqlx"]
-texture = ExtResource("6_lptr6")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pbuqv"]
-texture = ExtResource("7_jdvs2")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_unh1q"]
-texture = ExtResource("4_884px")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_og273"]
-texture = ExtResource("5_40ee3")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bj83e"]
-texture = ExtResource("6_lptr6")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_yik05"]
-texture = ExtResource("7_jdvs2")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hd7fi"]
-texture = ExtResource("4_884px")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_j8ruc"]
-texture = ExtResource("5_40ee3")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mx43p"]
-texture = ExtResource("6_lptr6")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_0pt06"]
-texture = ExtResource("7_jdvs2")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jvl1x"]
-texture = ExtResource("4_884px")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ofiux"]
-texture = ExtResource("5_40ee3")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_3rcjn"]
-texture = ExtResource("6_lptr6")
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wmm8w"]
-texture = ExtResource("7_jdvs2")
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_oika7"]
-atlas = ExtResource("10_pgwnv")
-region = Rect2(300, 300, 654, 654)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ffnox"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.09019608, 0.21176471, 0.3137255, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xl850"]
-bg_color = Color(0.08627451, 0.72156864, 0.9529412, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kle1k"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.09019608, 0.21176471, 0.3137255, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h7lvb"]
-bg_color = Color(0.08627451, 0.72156864, 0.9529412, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_b08ru"]
-content_margin_left = 8.0
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 12.0
 content_margin_top = 5.0
-content_margin_right = 8.0
-content_margin_bottom = 5.0
-bg_color = Color(0.039215688, 0.1254902, 0.21176471, 1)
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.058, 0.065, 0.092, 0.97)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.1254902, 0.72156864, 0.9607843, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+border_color = Color(0.53, 0.42, 0.31, 1)
+shadow_color = Color(0.02, 0.024, 0.04, 0.68)
+shadow_size = 2
+shadow_offset = Vector2(2, 2)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oika7"]
-bg_color = Color(0.07058824, 0.23137255, 0.3647059, 1)
-border_color = Color(0.33333334, 0.84705883, 1, 1)
+[sub_resource type="StyleBoxFlat" id="button_normal"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.069, 0.079, 0.111, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.53, 0.42, 0.31, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_xn8em"]
-texture = ExtResource("4_884px")
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.11, 0.16, 0.2, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.69, 0.56, 0.41, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7ob2f"]
-texture = ExtResource("5_40ee3")
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.11, 0.25, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.39, 0.74, 0.8, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_qi0f3"]
-texture = ExtResource("6_lptr6")
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52, 0.91, 0.94, 1)
 
-[node name="MainMenu" type="Control" unique_id=901125856]
+[sub_resource type="StyleBoxFlat" id="slider_track"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.033, 0.039, 0.064, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.46, 0.37, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_fill"]
+bg_color = Color(0.22, 0.47, 0.54, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_fill_focus"]
+bg_color = Color(0.36, 0.72, 0.78, 1)
+
+[sub_resource type="Gradient" id="grabber_color"]
+colors = PackedColorArray(0.61, 0.71, 0.7, 1, 0.61, 0.71, 0.7, 1)
+
+[sub_resource type="GradientTexture2D" id="grabber"]
+gradient = SubResource("grabber_color")
+width = 6
+height = 12
+
+[sub_resource type="Gradient" id="grabber_focus_color"]
+colors = PackedColorArray(0.52, 0.91, 0.94, 1, 0.52, 0.91, 0.94, 1)
+
+[sub_resource type="GradientTexture2D" id="grabber_focus"]
+gradient = SubResource("grabber_focus_color")
+width = 6
+height = 12
+
+[sub_resource type="Theme" id="theme"]
+default_font = ExtResource("font")
+default_font_size = 12
+AcceptDialog/styles/panel = SubResource("panel")
+Window/colors/title_color = Color(0.95, 0.85, 0.69, 1)
+Window/styles/embedded_border = SubResource("panel")
+PanelContainer/styles/panel = SubResource("panel")
+Button/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+Button/colors/font_focus_color = Color(0.73, 0.98, 1, 1)
+Button/colors/font_hover_color = Color(1, 0.95, 0.84, 1)
+Button/colors/font_pressed_color = Color(0.74, 0.98, 1, 1)
+Button/styles/normal = SubResource("button_normal")
+Button/styles/hover = SubResource("button_hover")
+Button/styles/pressed = SubResource("button_pressed")
+Button/styles/focus = SubResource("focus")
+OptionButton/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+OptionButton/colors/font_focus_color = Color(0.73, 0.98, 1, 1)
+OptionButton/styles/normal = SubResource("button_normal")
+OptionButton/styles/hover = SubResource("button_hover")
+OptionButton/styles/pressed = SubResource("button_pressed")
+OptionButton/styles/focus = SubResource("focus")
+PopupMenu/colors/font_color = Color(0.95, 0.88, 0.76, 1)
+PopupMenu/colors/font_hover_color = Color(0.73, 0.98, 1, 1)
+PopupMenu/styles/panel = SubResource("panel")
+PopupMenu/styles/hover = SubResource("button_hover")
+PopupMenu/constants/v_separation = 5
+Label/colors/font_color = Color(0.91, 0.84, 0.72, 1)
+HSlider/icons/grabber = SubResource("grabber")
+HSlider/icons/grabber_highlight = SubResource("grabber_focus")
+HSlider/styles/slider = SubResource("slider_track")
+HSlider/styles/grabber_area = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill_focus")
+
+[node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_4u1fl")
+theme = SubResource("theme")
+script = ExtResource("menu")
 
-[node name="Panel" type="Panel" parent="." unique_id=1473940889]
-mouse_filter = 2
+[node name="Backdrop" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxTexture_b08ru")
-
-[node name="MenuFrame" type="TextureRect" parent="." unique_id=411556434]
 mouse_filter = 2
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -130.0
-offset_top = -188.0
-offset_right = 210.0
-offset_bottom = 142.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("3_lptr6")
-expand_mode = 1
+color = Color(0.042, 0.047, 0.063, 1)
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1142759224]
-custom_minimum_size = Vector2(240, 38)
+[node name="ArtworkBounds" type="AspectRatioContainer" parent="."]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -106.0
-offset_top = -82.5
-offset_right = 191.0
-offset_bottom = 115.5
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 10
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+ratio = 1.7777778
+stretch_mode = 2
 
-[node name="Button" type="Button" parent="VBoxContainer" unique_id=1264414176]
-custom_minimum_size = Vector2(220, 42)
+[node name="Artwork" type="Control" parent="ArtworkBounds"]
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.9490196, 0.9607843, 1, 1)
-theme_override_colors/font_focus_color = Color(0.9490196, 0.9607843, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.7176471, 0.84705883, 1, 1)
-theme_override_colors/font_hover_color = Color(0.39607844, 0.9019608, 1, 1)
-theme_override_colors/font_disabled_color = Color(0.5176471, 0.57254905, 0.6509804, 1)
-theme_override_colors/font_outline_color = Color(0.023529412, 0.07058824, 0.14509805, 1)
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxTexture_v88s1")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_ifa52")
-theme_override_styles/hover = SubResource("StyleBoxTexture_iiqlx")
-theme_override_styles/disabled = SubResource("StyleBoxTexture_pbuqv")
+mouse_filter = 2
+
+[node name="Background" type="TextureRect" parent="ArtworkBounds/Artwork"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -157.0
+offset_right = 157.0
+offset_top = 15.0
+offset_bottom = 59.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.72, 1)
+theme_override_colors/font_shadow_color = Color(0.025, 0.032, 0.056, 1)
+theme_override_colors/font_outline_color = Color(0.034, 0.04, 0.072, 0.94)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 28
+text = "Eternal Sparks"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Actions" type="VBoxContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -151.0
+offset_top = 24.0
+offset_right = -20.0
+theme_override_constants/separation = 4
+
+[node name="NewGame" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "New Game"
 
-[node name="Button2" type="Button" parent="VBoxContainer" unique_id=342867080]
-custom_minimum_size = Vector2(220, 42)
+[node name="Continue" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.9490196, 0.9607843, 1, 1)
-theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
-theme_override_colors/font_pressed_color = Color(0.7176471, 0.84705883, 1, 1)
-theme_override_colors/font_hover_color = Color(0.39607844, 0.9019608, 1, 1)
-theme_override_colors/font_disabled_color = Color(0.5176471, 0.57254905, 0.6509804, 1)
-theme_override_colors/font_outline_color = Color(0.023529412, 0.07058824, 0.14509805, 1)
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxTexture_unh1q")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_og273")
-theme_override_styles/hover = SubResource("StyleBoxTexture_bj83e")
-theme_override_styles/disabled = SubResource("StyleBoxTexture_yik05")
-text = "Settings"
-
-[node name="Button3" type="Button" parent="VBoxContainer" unique_id=1422218441]
-custom_minimum_size = Vector2(220, 42)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.9490196, 0.9607843, 1, 1)
-theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
-theme_override_colors/font_pressed_color = Color(0.7176471, 0.84705883, 1, 1)
-theme_override_colors/font_hover_color = Color(0.39607844, 0.9019608, 1, 1)
-theme_override_colors/font_disabled_color = Color(0.5176471, 0.57254905, 0.6509804, 1)
-theme_override_colors/font_outline_color = Color(0.023529412, 0.07058824, 0.14509805, 1)
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxTexture_hd7fi")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_j8ruc")
-theme_override_styles/hover = SubResource("StyleBoxTexture_mx43p")
-theme_override_styles/disabled = SubResource("StyleBoxTexture_0pt06")
+theme_override_font_sizes/font_size = 12
 text = "Continue"
 
-[node name="Button4" type="Button" parent="VBoxContainer" unique_id=834721448]
-custom_minimum_size = Vector2(220, 42)
+[node name="Settings" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.9490196, 0.9607843, 1, 1)
-theme_override_colors/font_focus_color = Color(0, 0, 0, 1)
-theme_override_colors/font_pressed_color = Color(0.7176471, 0.84705883, 1, 1)
-theme_override_colors/font_hover_color = Color(0.39607844, 0.9019608, 1, 1)
-theme_override_colors/font_disabled_color = Color(0.5176471, 0.57254905, 0.6509804, 1)
-theme_override_colors/font_outline_color = Color(0.023529412, 0.07058824, 0.14509805, 1)
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxTexture_jvl1x")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_ofiux")
-theme_override_styles/hover = SubResource("StyleBoxTexture_3rcjn")
-theme_override_styles/disabled = SubResource("StyleBoxTexture_wmm8w")
-text = "Quit
-"
+theme_override_font_sizes/font_size = 12
+text = "Settings"
 
-[node name="TitleFrame" type="TextureRect" parent="." unique_id=367821008]
-layout_mode = 0
-offset_left = 210.0
-offset_top = 5.0
-offset_right = 510.0
-offset_bottom = 95.0
-mouse_filter = 2
-texture = ExtResource("8_40ee3")
-expand_mode = 1
+[node name="Quit" type="Button" parent="ArtworkBounds/Artwork/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Quit"
 
-[node name="Label" type="Label" parent="TitleFrame" unique_id=28364557]
-mouse_filter = 2
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 5.0
-offset_top = 26.0
-offset_right = 5.0
-offset_bottom = 27.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1.2017038, 1.2057062, 0.9098564, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
-theme_override_constants/shadow_offset_y = 4
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 25
-text = "Eternal Sparks
-"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="SettingsMenu" type="Control" parent="." unique_id=495712345]
+[node name="SettingsMenu" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+unique_name_in_owner = true
 process_mode = 3
-mouse_filter = 2
 visible = false
-anchors_preset = 0
-offset_right = 40.0
-offset_bottom = 40.0
-script = ExtResource("10_2j1qy")
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -225.0
+offset_top = 16.0
+offset_right = -20.0
+grow_horizontal = 0
+script = ExtResource("settings")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="SettingsMenu" unique_id=1714752655]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = 215.0
-offset_top = 25.0
-offset_right = 477.0
-offset_bottom = 253.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 8
-
-[node name="SettingsHeader" type="HBoxContainer" parent="SettingsMenu/VBoxContainer" unique_id=1675007588]
+[node name="Fields" type="VBoxContainer" parent="ArtworkBounds/Artwork/SettingsMenu"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+theme_override_constants/separation = 4
 
-[node name="SettingsIcon" type="TextureRect" parent="SettingsMenu/VBoxContainer/SettingsHeader" unique_id=1260605900]
-mouse_filter = 2
-custom_minimum_size = Vector2(45, 45)
+[node name="Heading" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
 layout_mode = 2
-size_flags_vertical = 4
-texture = SubResource("AtlasTexture_oika7")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="SettingsMenu/VBoxContainer/SettingsHeader" unique_id=694125225]
-mouse_filter = 2
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 14
 text = "Settings"
 horizontal_alignment = 1
-vertical_alignment = 1
 
-[node name="HBoxContainer3" type="HBoxContainer" parent="SettingsMenu/VBoxContainer" unique_id=2011163277]
+[node name="Options" type="GridContainer" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
 layout_mode = 2
-size_flags_vertical = 0
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 4
+columns = 2
 
-[node name="Label" type="TextureRect" parent="SettingsMenu/VBoxContainer/HBoxContainer3" unique_id=1373739360]
-mouse_filter = 2
-custom_minimum_size = Vector2(40, 40)
+[node name="DisplayLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
 layout_mode = 2
-texture = ExtResource("11_2j1qy")
-expand_mode = 1
-stretch_mode = 5
+text = "Display"
 
-[node name="Volume" type="HSlider" parent="SettingsMenu/VBoxContainer/HBoxContainer3" unique_id=1018003129]
-custom_minimum_size = Vector2(150, 20)
+[node name="ScreenMode" type="OptionButton" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 22)
 layout_mode = 2
+size_flags_horizontal = 3
+accessibility_name = "Display mode"
+
+[node name="MasterLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Master"
+
+[node name="MasterVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_styles/slider = SubResource("StyleBoxFlat_ffnox")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_xl850")
 max_value = 1.0
 step = 0.01
 value = 1.0
+accessibility_name = "Master volume"
 
-[node name="HBoxContainer4" type="HBoxContainer" parent="SettingsMenu/VBoxContainer" unique_id=676843872]
+[node name="MusicLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
 layout_mode = 2
-size_flags_vertical = 0
+text = "Music"
 
-[node name="Label" type="TextureRect" parent="SettingsMenu/VBoxContainer/HBoxContainer4" unique_id=1572607189]
-mouse_filter = 2
-custom_minimum_size = Vector2(40, 40)
+[node name="MusicVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
-texture = ExtResource("12_vtt1y")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Volume" type="HSlider" parent="SettingsMenu/VBoxContainer/HBoxContainer4" unique_id=933911779]
-custom_minimum_size = Vector2(150, 20)
-layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_styles/slider = SubResource("StyleBoxFlat_kle1k")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_h7lvb")
 max_value = 1.0
 step = 0.01
 value = 1.0
+accessibility_name = "Music volume"
 
-[node name="HBoxContainer" type="HBoxContainer" parent="SettingsMenu/VBoxContainer" unique_id=1452270985]
+[node name="Back" type="Button" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-alignment = 1
-
-[node name="Label" type="Label" parent="SettingsMenu/VBoxContainer/HBoxContainer" unique_id=2009105014]
-mouse_filter = 2
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_font_sizes/font_size = 16
-text = "Screen Mode"
-
-[node name="OptionButton" type="OptionButton" parent="SettingsMenu/VBoxContainer/HBoxContainer" unique_id=1201607982]
-focus_mode = 2
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_b08ru")
-theme_override_styles/hover = SubResource("StyleBoxFlat_oika7")
-
-[node name="Button" type="Button" parent="SettingsMenu/VBoxContainer" unique_id=797976030]
-custom_minimum_size = Vector2(150, 40)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_fonts/font = ExtResource("2_4u1fl")
-theme_override_styles/normal = SubResource("StyleBoxTexture_xn8em")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_7ob2f")
-theme_override_styles/hover = SubResource("StyleBoxTexture_qi0f3")
 text = "Back"
 
-[node name="CrystalEmblem" type="TextureRect" parent="." unique_id=1949631622]
-layout_mode = 0
-offset_left = 181.0
-offset_top = 163.0
-offset_right = 221.0
-offset_bottom = 203.0
-mouse_filter = 2
-texture = ExtResource("10_kle1k")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CrystalEmblem2" type="TextureRect" parent="." unique_id=1965329258]
-layout_mode = 0
-offset_left = 510.0
-offset_top = 159.0
-offset_right = 550.0
-offset_bottom = 199.0
-mouse_filter = 2
-texture = ExtResource("10_kle1k")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CrystalDivider" type="TextureRect" parent="." unique_id=594576014]
-mouse_filter = 2
-layout_mode = 0
-offset_left = 237.0
-offset_top = 9.0
-offset_right = 586.0
-offset_bottom = 27.184998
-rotation = 1.5707964
-texture = ExtResource("11_h7lvb")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CrystalDivider2" type="TextureRect" parent="." unique_id=1557362524]
-mouse_filter = 2
-layout_mode = 0
-offset_left = 516.0
-offset_top = 5.0
-offset_right = 865.0
-offset_bottom = 23.184998
-rotation = 1.5707964
-texture = ExtResource("11_h7lvb")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HoeverSound" type="AudioStreamPlayer" parent="." unique_id=1222896425]
-stream = ExtResource("16_8sq5u")
+[node name="HoverSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("hover")
 volume_db = -8.273
 
-[node name="ClickSound" type="AudioStreamPlayer" parent="." unique_id=1264016488]
-stream = ExtResource("16_vtt1y")
+[node name="ClickSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("click")
 volume_db = -5.0
-
-[connection signal="mouse_entered" from="VBoxContainer/Button" to="." method="play_hover_sound"]
-[connection signal="pressed" from="VBoxContainer/Button" to="." method="_on_start_pressed"]
-[connection signal="mouse_entered" from="VBoxContainer/Button2" to="." method="play_hover_sound"]
-[connection signal="pressed" from="VBoxContainer/Button2" to="." method="_on_settings_pressed"]
-[connection signal="mouse_entered" from="VBoxContainer/Button3" to="." method="play_hover_sound"]
-[connection signal="pressed" from="VBoxContainer/Button3" to="." method="_on_continue_pressed"]
-[connection signal="mouse_entered" from="VBoxContainer/Button4" to="." method="play_hover_sound"]
-[connection signal="pressed" from="VBoxContainer/Button4" to="." method="_on_exit_pressed"]
-[connection signal="mouse_entered" from="SettingsMenu/VBoxContainer/Button" to="." method="play_hover_sound"]
-[connection signal="pressed" from="SettingsMenu/VBoxContainer/Button" to="." method="_on_back_pressed"]

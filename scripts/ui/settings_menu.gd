@@ -1,10 +1,10 @@
 
-extends Control
+extends PanelContainer
 
-@onready var master_slider: HSlider = $VBoxContainer/HBoxContainer3/Volume
-@onready var music_slider: HSlider = $VBoxContainer/HBoxContainer4/Volume
-
-@onready var screen_mode: OptionButton = $VBoxContainer/HBoxContainer/OptionButton
+@onready var master_slider: HSlider = %MasterVolume
+@onready var music_slider: HSlider = %MusicVolume
+@onready var screen_mode: OptionButton = %ScreenMode
+@onready var back_button: Button = %Back
 
 # Some window managers deliver resize and focus events before the mode change is acknowledged.
 const MODE_ACK_TIMEOUT_MS := 1000
@@ -40,14 +40,10 @@ func _on_master_volume_changed(value: float) -> void:
 		0,
 		linear_to_db(value)
 	)
-	print("Master Volume: ", value)
 
 
 func _on_music_volume_changed(value: float) -> void:
-	
-	print ("Music slider moved:", value)
 	var music_bus := AudioServer.get_bus_index("Music")
-	print("Music bus index: ", music_bus)
 
 	if music_bus == -1:
 		push_warning("Music audio bus does not exist.")
@@ -57,8 +53,6 @@ func _on_music_volume_changed(value: float) -> void:
 		music_bus,
 		linear_to_db(value)
 	)
-	print("Music Volume: ", value)
-	print("Music us actual db: ", AudioServer.get_bus_volume_db(music_bus))
 
 
 func _apply_screen_mode(index: int) -> void:
