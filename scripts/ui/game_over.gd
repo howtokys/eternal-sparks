@@ -6,9 +6,11 @@ const MAIN_MENU := "res://scenes/ui/Main-Menu.tscn"
 
 
 func _ready() -> void:
+	Audio.play_music(null)
 	var stats := get_node_or_null("%RunStats")
 	if stats != null:
 		stats.show_stats(GlobalData.victory_stats, "Run time")
+		Audio.play_ui(Audio.VICTORY)
 	%Restart.grab_focus()
 	%Restart.pressed.connect(_leave.bind(true))
 	%MainMenu.pressed.connect(_leave.bind(false))

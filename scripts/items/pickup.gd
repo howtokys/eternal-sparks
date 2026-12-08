@@ -57,6 +57,7 @@ func use_item(body: Node2D) -> void:
 				return
 			body.equip_weapon(data.weapon_data, global_position)
 			print("Equipped weapon: ", data.item_name)
+		Audio.play_ui(Audio.PICKUP, -3.0)
 			
 	queue_free()
 	GlobalData.request_save()

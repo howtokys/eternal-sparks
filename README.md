@@ -24,3 +24,5 @@ Right-click for a short, mana-free strike with any weapon equipped. When an enem
 Weapons, buffs, coins, and health carry between floors. Shield and mana refill when you descend. Clear combat rooms for weapons, optional branches for buffs, and the final room before each boss for a visit to the trader. Each floor's trader also offers a small selection of pacts.
 
 **Continue** restores the current floor, layout, cleared rooms, rewards, loadout, and stats from the latest safe checkpoint. Quitting during a fight resumes from the checkpoint before combat. **Save & Menu** on a floor summary resumes at that summary.
+
+Settings saves separate Master, Music, Effects, and UI volumes. Each floor and boss encounter has its own music. The new loops and cues can be regenerated with `node tools/generate_audio.mjs`.

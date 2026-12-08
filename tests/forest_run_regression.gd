@@ -265,6 +265,9 @@ func run() -> void:
 	var run_coins := 0
 	var run_seconds := 0.0
 	for number in range(1, 4):
+		var audio := root.get_node("Audio") as AudioStreamPlayer
+		check(audio.stream == floor.config.music and audio.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+			"floor %d starts its looping exploration music" % number)
 		var expected_name: String = ["Dark Knight", "Goblin Giant", "Zombie Man"][number - 1]
 		var atlases := atlases_in_use(floor)
 		var ice := atlases.has("Ice_tileset.png")
@@ -287,6 +290,8 @@ func run() -> void:
 		var bar := floor.get_node("%BossHealth") as ProgressBar
 		check(bar.is_visible_in_tree() and boss.visible and boss.boss_name == expected_name,
 			"floor %d activates %s and its health bar" % [number, expected_name])
+		check(audio.stream == floor.config.boss_music and audio.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+			"floor %d switches to its boss music" % number)
 		if number == 3:
 			var previous: float = unit.meteor_remaining
 			unit.tick_run_buffs(1)

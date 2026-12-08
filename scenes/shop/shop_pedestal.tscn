@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/Shop/shop_pedestal.gd" id="pedestal"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_click.wav" id="interact"]
-[ext_resource type="AudioStream" path="res://sounds/ui/buff_select_click.wav" id="purchase"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_back.wav" id="error"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="interact"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="purchase"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_back.wav" id="error"]
 [ext_resource type="PackedScene" path="res://scenes/ui/interaction_prompt.tscn" id="prompt"]
 
 [ext_resource type="Texture2D" path="res://sprites/trader/Trader_blue_pedestal.webp" id="blue_stand"]
@@ -56,13 +56,16 @@ horizontal_alignment = 1
 z_index = 10
 
 [node name="Interact" type="AudioStreamPlayer2D" parent="."]
+bus = &"UI"
 stream = ExtResource("interact")
 max_distance = 200.0
 
 [node name="Purchase" type="AudioStreamPlayer2D" parent="."]
+bus = &"UI"
 stream = ExtResource("purchase")
 max_distance = 200.0
 
 [node name="Error" type="AudioStreamPlayer2D" parent="."]
+bus = &"UI"
 stream = ExtResource("error")
 max_distance = 200.0

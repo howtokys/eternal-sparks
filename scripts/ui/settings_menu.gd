@@ -3,6 +3,8 @@ extends PanelContainer
 
 @onready var master_slider: HSlider = %MasterVolume
 @onready var music_slider: HSlider = %MusicVolume
+@onready var sfx_slider: HSlider = %SFXVolume
+@onready var ui_slider: HSlider = %UIVolume
 @onready var screen_mode: OptionButton = %ScreenMode
 @onready var back_button: Button = %Back
 
@@ -17,11 +19,14 @@ func _ready() -> void:
 	screen_mode.item_selected.connect(_apply_screen_mode)
 	visibility_changed.connect(_on_settings_visibility_changed)
 	_on_settings_visibility_changed()
-	master_slider.set_value_no_signal(Preferences.volume(&"Master"))
-	music_slider.set_value_no_signal(Preferences.volume(&"Music"))
-	master_slider.value_changed.connect(func(value: float): Preferences.set_volume(&"Master", value))
-	music_slider.value_changed.connect(func(value: float): Preferences.set_volume(&"Music", value))
+	_bind_volume(master_slider, &"Master")
+	_bind_volume(music_slider, &"Music")
+	_bind_volume(sfx_slider, &"SFX")
+	_bind_volume(ui_slider, &"UI")
 
+func _bind_volume(slider: HSlider, bus_name: StringName) -> void:
+	slider.set_value_no_signal(Preferences.volume(bus_name))
+	slider.value_changed.connect(func(value: float): Preferences.set_volume(bus_name, value))
 
 func _apply_screen_mode(index: int) -> void:
 	requested_mode = screen_mode.get_item_id(index)

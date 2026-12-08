@@ -379,7 +379,7 @@ func take_damage(amount: int) -> void:
 	_set_shield(current_shield - absorbed, max_shield)
 	amount -= absorbed
 	if amount == 0:
-		$AnimatedSprite2D.react_to_damage()
+		$AnimatedSprite2D.react_to_damage(true)
 
 	if amount > 0:
 		health_component.take_damage(amount)

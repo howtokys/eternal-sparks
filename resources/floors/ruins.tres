@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/levels/dungeon_floor.gd" id="config"]
 [ext_resource type="PackedScene" path="res://scenes/actors/bosses/zombie_man.tscn" id="boss"]
+[ext_resource type="AudioStream" path="res://sounds/music/frozen_ruins.wav" id="music"]
+[ext_resource type="AudioStream" path="res://sounds/music/zombie_man.wav" id="boss_music"]
 [ext_resource type="Script" path="res://scripts/Shop/shop_item_data.gd" id="offer"]
 [ext_resource type="Resource" path="res://scripts/weapons/data/war_hammer.tres" id="hammer"]
 [ext_resource type="Resource" path="res://scripts/Shop/meteor.tres" id="meteor"]
@@ -26,6 +28,8 @@ branch_count = 0
 opening_enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("phantom"), ExtResource("boar")])
 enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("phantom"), ExtResource("boar"), ExtResource("snow_ape"), ExtResource("enemy")])
 boss = ExtResource("boss")
+music = ExtResource("music")
+boss_music = ExtResource("boss_music")
 shop_weapon = SubResource("HammerOffer")
 shop_pacts = Array[ExtResource("offer")]([ExtResource("meteor")])
 gold_reward = true

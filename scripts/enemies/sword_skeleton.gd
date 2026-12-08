@@ -44,12 +44,14 @@ func _hunt(delta: float) -> void:
 	swing_direction = global_position.direction_to(last_seen)
 	face(swing_direction)
 	phase = Phase.WINDUP
+	Audio.play_cue(Audio.Cue.SKELETON_WINDUP, global_position)
 	phase_left = windup_time
 	animate(&"windup")
 	queue_redraw()
 
 func _swing() -> void:
 	phase = Phase.RECOVERY
+	Audio.play_cue(Audio.Cue.SWEEP, global_position, -10.0)
 	queue_redraw()
 	phase_left = recovery_time
 	animate(&"swing")

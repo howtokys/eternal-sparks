@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/Shop/shop_menu.gd" id="menu"]
 [ext_resource type="Texture2D" path="res://sprites/items/Gold coin.png" id="coin"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_hover.wav" id="sfx_hover"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_click.wav" id="sfx_click"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="sfx_hover"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="sfx_click"]
 
 [ext_resource type="Script" path="res://scripts/Shop/shop_item_data.gd" id="item_type"]
-[ext_resource type="AudioStream" path="res://sounds/ui/buff_select_click.wav" id="sfx_purchase"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_back.wav" id="sfx_error"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="sfx_purchase"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_back.wav" id="sfx_error"]
 [ext_resource type="Resource" path="res://scripts/Shop/health_potion.tres" id="health_potion"]
 [ext_resource type="Resource" path="res://scripts/Shop/shield_recharge.tres" id="shield_recharge"]
 [ext_resource type="Resource" path="res://scripts/Shop/mana_potion.tres" id="mana_potion"]
@@ -416,13 +416,17 @@ theme_type_variation = &"PactButton"
 text = "Confirm"
 
 [node name="Hover" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("sfx_hover")
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("sfx_click")
 
 [node name="Purchase" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("sfx_purchase")
 
 [node name="Error" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("sfx_error")

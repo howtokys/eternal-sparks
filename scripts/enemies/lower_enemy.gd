@@ -7,6 +7,8 @@ const BULLET := preload("res://scenes/combat/bullet.tscn")
 const CHARGE_SPEED := 158.0
 const LEAP_TIME := 0.34
 const SHARK_MIN_RANGE := 42.0
+const WINDUP_CUES := [Audio.Cue.BOAR_WINDUP, Audio.Cue.APE_WINDUP,
+	Audio.Cue.SHARK_WINDUP, Audio.Cue.PHANTOM_WINDUP]
 
 @export var role: Role
 @export var attack_range := 55.0
@@ -37,6 +39,7 @@ func _physics_process(delta: float) -> void:
 		if get_slide_collision_count() > 0 or time_left <= 0.0:
 			_recover()
 	elif role == Role.APE and (get_slide_collision_count() > 0 or time_left <= 0.0):
+		Audio.play_cue(Audio.Cue.SLAM, global_position, -7.0)
 		_hit_near(global_position, 20.0, 2)
 		attack_effect(global_position, direction, &"ring", warning_color, 20.0)
 		_recover()
@@ -90,6 +93,7 @@ func _hunt(delta: float) -> void:
 	direction = toward if not toward.is_zero_approx() else Vector2.RIGHT
 	aim_point = global_position + offset.limit_length(40.0) if role == Role.APE else last_seen
 	phase = Phase.WINDUP
+	Audio.play_cue(WINDUP_CUES[role], global_position)
 	time_left = windup_time
 	animate(&"windup")
 
@@ -97,6 +101,7 @@ func _execute() -> void:
 	animate(&"attack")
 	match role:
 		Role.BOAR:
+			Audio.play_cue(Audio.Cue.RUSH, global_position, -8.0)
 			attack_effect(global_position, direction, &"rush", warning_color, 24.0)
 			attack_hit = false
 			phase = Phase.ACTION
@@ -105,10 +110,12 @@ func _execute() -> void:
 			phase = Phase.ACTION
 			time_left = LEAP_TIME
 		Role.SHARK:
+			Audio.play_cue(Audio.Cue.HOSTILE_SHOT, global_position, -7.0)
 			_fire()
 			attack_effect(global_position + direction * 13.0 + Vector2.UP * 3.0, direction, &"flash", warning_color, 12.0)
 			_recover()
 		Role.PHANTOM:
+			Audio.play_cue(Audio.Cue.BLIGHT, aim_point, -9.0)
 			_hit_near(aim_point, 13.0, 1)
 			attack_effect(aim_point, direction, &"ring", warning_color, 13.0)
 			strafe_sign *= -1.0

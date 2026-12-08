@@ -75,6 +75,7 @@ func _ready() -> void:
 		GlobalData.forest_seed = maxi(1, randi())
 	floor_number = GlobalData.dungeon_floor
 	config = FLOOR_CONFIGS[floor_number - 1]
+	Audio.play_music(config.music)
 	rng.seed = GlobalData.forest_seed ^ ((floor_number - 1) * 100003)
 	var progress: Dictionary = GlobalData.forest_progress if GlobalData.is_loading_save else {}
 	if progress.get("floor") != floor_number:
@@ -592,6 +593,7 @@ func _enemy_died(id: StringName, index: int, enemy: DungeonEnemy) -> void:
 	if state.reward == Reward.BOSS:
 		_win_after_boss(enemy)
 	else:
+		Audio.play_ui(Audio.ROOM_CLEAR, -4.0)
 		_offer_reward.call_deferred(state)
 
 func _claim_reward(state: RoomProgress) -> void:
@@ -706,6 +708,7 @@ func _show_wave(wave: Array) -> void:
 		enemy.show()
 
 func _show_boss_health(boss: DungeonBoss) -> void:
+	Audio.play_music(config.boss_music)
 	%ForestObjective.hide()
 	GlobalData.player.get_node("Camera2D").boss_focus = boss
 	%BossName.text = boss.boss_name
@@ -716,6 +719,7 @@ func _show_boss_health(boss: DungeonBoss) -> void:
 
 func _win_after_boss(boss: DungeonEnemy) -> void:
 	%BossHUD.hide()
+	Audio.play_music(config.music if floor_number < FLOOR_CONFIGS.size() else null)
 	GlobalData.player.get_node("Camera2D").boss_focus = null
 	await boss.tree_exited
 	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
@@ -737,6 +741,7 @@ func _win_after_boss(boss: DungeonEnemy) -> void:
 	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
 		return
 	_claim_reward(encounters[&"boss"])
+	Audio.play_ui(Audio.FLOOR_CLEAR)
 	_show_floor_summary()
 
 func _show_floor_summary() -> void:

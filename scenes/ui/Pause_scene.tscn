@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/ui/pause_scene.gd" id="pause"]
 [ext_resource type="AtlasTexture" path="res://sprites/ui/frames/gold_panel.tres" id="gold_frame"]
 [ext_resource type="Texture2D" path="res://sprites/ui/frames/pause_buttons.png" id="button_sheet"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_click.wav" id="click"]
-[ext_resource type="AudioStream" path="res://sounds/ui/menu_hover.wav" id="hover"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
 [ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="pixel"]
 
 [sub_resource type="StyleBoxTexture" id="panel"]
@@ -159,9 +159,11 @@ focus_mode = 2
 text = "Quit"
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("click")
 
 [node name="Hover" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("hover")
 
 [connection signal="pressed" from="Center/Panel/Options/Resume" to="." method="_resume_pressed"]

@@ -3,6 +3,7 @@ extends AnimatedSprite2D
 # Keep the body centered over the player collision while mirroring the artwork.
 const MIRRORED_OFFSET_X := 10.0
 const HURT_SOUND := preload("res://sounds/actors/player_hurt.wav")
+const SHIELD_SOUND := preload("res://sounds/actors/shield_hit.wav")
 
 @onready var player := get_parent() as CharacterBody2D
 @onready var gun := player.get_node("Gun") as Weapon
@@ -21,8 +22,8 @@ func _process(_delta: float) -> void:
 		return
 	play(&"walk" if player.get_real_velocity().length_squared() > 1.0 else &"idle")
 
-func react_to_damage() -> void:
-	Audio.play_sfx(HURT_SOUND, 0.0, randf_range(0.96, 1.04))
+func react_to_damage(shield_only := false) -> void:
+	Audio.play_sfx(SHIELD_SOUND if shield_only else HURT_SOUND, -4.0, randf_range(0.96, 1.04))
 	play(&"hurt")
 	set_frame_and_progress(0, 0.0)
 

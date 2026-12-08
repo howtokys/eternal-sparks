@@ -275,7 +275,8 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 	if player.enemy_at_muzzle(global_transform.x.normalized()) or not player.use_mana(data.mana_cost):
 		return false
 
-	Audio.play_sfx(data.fire_sound, 0.0, randf_range(0.95, 1.05))
+	var gain := -4.0 if data.id in ["pistol", "shotgun", "auto_rifle"] else 0.0
+	Audio.play_sfx(data.fire_sound, gain, randf_range(0.95, 1.05))
 
 	if not bypass_cooldown and data.fire_rate > 0.0:
 		cooldown_remaining = 1.0 / data.fire_rate

@@ -90,6 +90,7 @@ func _physics_process(delta: float) -> void:
 		var obstruction := _find_wall(_launch_origin, global_position)
 		_launch_origin = Vector2.INF
 		if not obstruction.is_empty():
+			Audio.play_cue(Audio.Cue.STONE_IMPACT, obstruction.position, -13.0)
 			_spawn_impact_burst(obstruction.position)
 			queue_free()
 			return
@@ -108,10 +109,12 @@ func _physics_process(delta: float) -> void:
 		global_position += step
 		return
 	if bounces_left <= 0 or Vector2(hit.normal).is_zero_approx():
+		Audio.play_cue(Audio.Cue.STONE_IMPACT, hit.position, -13.0)
 		_spawn_impact_burst(hit.position)
 		queue_free()
 		return
 	target_position = target_position.bounce(hit.normal)
+	Audio.play_cue(Audio.Cue.RICOCHET, hit.position, -10.0)
 	global_rotation = target_position.angle()
 	global_position = hit.position + Vector2(hit.normal) * 0.05
 	bounces_left -= 1
@@ -144,6 +147,8 @@ func reflect_projectile() -> bool:
 	target_position = -target_position
 	rotation = target_position.angle()
 	$Sprite2D.modulate = Color("#75f1ff")
+	if is_inside_tree():
+		Audio.play_cue(Audio.Cue.REFLECT, global_position, -6.0)
 	set_deferred("collision_layer", 4)
 	set_deferred("collision_mask", 2)
 	return true
@@ -177,6 +182,7 @@ func hit_enemy(enemy: Node2D) -> bool:
 	if hostile or _hit_claimed or is_queued_for_deletion():
 		return false
 	_hit_targets[target_id] = true
+	Audio.play_cue(Audio.Cue.RICOCHET, global_position, -10.0)
 	bounces_left -= 1
 	var normal := enemy.global_position.direction_to(global_position)
 	target_position = target_position.bounce(normal) if not normal.is_zero_approx() else -target_position
@@ -190,6 +196,8 @@ func claim_target_hit(body: Node2D = null) -> bool:
 		return false
 	# Several hurtboxes can report the same overlap before queue_free takes effect.
 	_hit_claimed = true
+	if is_instance_valid(body) and body.is_in_group("enemy"):
+		Audio.play_cue(Audio.Cue.TARGET_IMPACT, global_position, -7.0 if critical else -11.0)
 	_spawn_impact_burst.call_deferred(global_position, body)
 	queue_free()
 	return true

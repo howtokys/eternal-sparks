@@ -1,6 +1,6 @@
 extends Control
 
-const BGM := preload("res://sounds/music/dungeon_menu_loop.wav")
+const BGM := preload("res://sounds/music/portal_at_rest.wav")
 const START_ROOM := "res://scenes/levels/dungeon/main.tscn"
 const LEGACY_SAVE_ROOM := "res://scenes/levels/World.tscn"
 
@@ -27,7 +27,8 @@ func _ready() -> void:
 	var main_controls: Array[Control] = [start_button, continue_button, settings_button, exit_button]
 	var settings_controls: Array[Control] = [
 		settings_menu.screen_mode, settings_menu.master_slider,
-		settings_menu.music_slider, settings_menu.back_button,
+		settings_menu.music_slider, settings_menu.sfx_slider, settings_menu.ui_slider,
+		settings_menu.back_button,
 	]
 	_set_focus_order(main_controls)
 	_set_focus_order(settings_controls)
@@ -102,7 +103,7 @@ func _on_settings_pressed() -> void:
 	settings_menu.screen_mode.grab_focus()
 
 func _on_back_pressed() -> void:
-	click_sound.play()
+	Audio.play_ui(Audio.UI_BACK)
 	settings_menu.hide()
 	actions.show()
 	title.show()

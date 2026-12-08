@@ -1,7 +1,7 @@
 extends Node
 
 const PATH := "user://preferences.cfg"
-const AUDIO_BUSES := [&"Master", &"Music"]
+const AUDIO_BUSES := [&"Master", &"Music", &"SFX", &"UI"]
 
 var _config := ConfigFile.new()
 var _save_timer: Timer

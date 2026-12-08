@@ -9,6 +9,12 @@ const WINDUP := [0.48, 0.62, 0.55, 0.66, 0.78, 0.72, 0.43, 0.56, 0.72]
 const START_RANGE := [41.0, 108.0, 158.0, 53.0, 92.0, 120.0, 37.0, 115.0, 110.0]
 const LEAP_TIME := 0.44
 const BLIGHT_RADIUS := 22.0
+const WINDUP_CUES := [Audio.Cue.KNIGHT_WINDUP, Audio.Cue.GOBLIN_WINDUP, Audio.Cue.ZOMBIE_WINDUP]
+const ATTACK_CUES := {
+	Move.SWEEP: Audio.Cue.SWEEP, Move.CHARGE: Audio.Cue.RUSH, Move.VOLLEY: Audio.Cue.HOSTILE_SHOT,
+	Move.STOMP: Audio.Cue.SLAM, Move.QUAKE: Audio.Cue.SLAM,
+	Move.CLAW: Audio.Cue.SWEEP, Move.SPIT: Audio.Cue.HOSTILE_SHOT, Move.BLIGHT: Audio.Cue.BLIGHT,
+}
 
 @export var boss_name := "Boss"
 @export var moves: Array[Move]
@@ -78,6 +84,7 @@ func _physics_process(delta: float) -> void:
 		if left <= 0.0 or get_slide_collision_count() > 0:
 			_recover()
 	elif attack == Move.LEAP and (left <= 0.0 or get_slide_collision_count() > 0):
+		Audio.play_cue(Audio.Cue.SLAM, global_position, -3.0)
 		if global_position.distance_squared_to(mark) <= 16.0:
 			_hit_circle(mark, 32.0, 2)
 			attack_effect(mark, direction, &"ring", warning_color, 32.0)
@@ -128,10 +135,15 @@ func _approach(delta: float) -> void:
 	mark = origin + offset.limit_length(84.0) if attack == Move.LEAP else target_position()
 	left = WINDUP[attack]
 	stage = Stage.WINDUP
+	@warning_ignore("integer_division")
+	var voice := int(attack) / 3
+	Audio.play_cue(WINDUP_CUES[voice], global_position, -1.0)
 	animate(&"windup")
 
 func _execute() -> void:
 	animate(&"attack")
+	if ATTACK_CUES.has(attack):
+		Audio.play_cue(ATTACK_CUES[attack], mark if attack == Move.BLIGHT else global_position, -3.0)
 	match attack:
 		Move.CHARGE:
 			attack_effect(global_position, direction, &"rush", warning_color, 38.0)

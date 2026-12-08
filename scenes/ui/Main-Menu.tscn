@@ -4,8 +4,8 @@
 [ext_resource type="Script" uid="uid://dd1j800gqtc4n" path="res://scripts/ui/settings_menu.gd" id="settings"]
 [ext_resource type="FontVariation" path="res://fonts/minecraftia_centered.tres" id="font"]
 [ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
-[ext_resource type="AudioStream" uid="uid://ctuar7kq0oro7" path="res://sounds/ui/menu_hover.wav" id="hover"]
-[ext_resource type="AudioStream" uid="uid://b2locg3j02rw2" path="res://sounds/ui/menu_click.wav" id="click"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
+[ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 12.0
@@ -259,7 +259,7 @@ horizontal_alignment = 1
 [node name="Options" type="GridContainer" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
 layout_mode = 2
 theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 4
+theme_override_constants/v_separation = 1
 columns = 2
 
 [node name="DisplayLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
@@ -303,6 +303,36 @@ step = 0.01
 value = 1.0
 accessibility_name = "Music volume"
 
+[node name="SFXLabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "Effects"
+
+[node name="SFXVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Combat and world effects volume"
+
+[node name="UILabel" type="Label" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+layout_mode = 2
+text = "UI"
+
+[node name="UIVolume" type="HSlider" parent="ArtworkBounds/Artwork/SettingsMenu/Fields/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+accessibility_name = "Menus and reward sounds volume"
+
 [node name="Back" type="Button" parent="ArtworkBounds/Artwork/SettingsMenu/Fields"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 23)
@@ -310,9 +340,11 @@ layout_mode = 2
 text = "Back"
 
 [node name="HoverSound" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("hover")
 volume_db = -8.273
 
 [node name="ClickSound" type="AudioStreamPlayer" parent="."]
+bus = &"UI"
 stream = ExtResource("click")
 volume_db = -5.0
