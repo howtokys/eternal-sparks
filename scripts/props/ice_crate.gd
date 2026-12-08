@@ -5,7 +5,6 @@ extends StaticBody2D
 @onready var hurt_box: Area2D = $HurtBox
 
 const ICE_SPIKE = preload("uid://cxwa3e3rclnta")
-const CRATE_LOOT := preload("res://scripts/props/crate_loot.gd")
 
 @export var spike_count = 8
 @export var status_effect: StatusEffect
@@ -53,7 +52,6 @@ func _break_crate() -> void:
 		spike.setup(dir)
 		spike.visible = true
 
-	CRATE_LOOT.drop_at(self, sprite_2d.global_position)
 	GlobalData.request_save()
 
 	await get_tree().create_timer(0.1).timeout

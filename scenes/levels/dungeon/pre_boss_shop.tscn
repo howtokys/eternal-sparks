@@ -3,18 +3,15 @@
 [ext_resource type="TileSet" path="res://resources/floors/boss_arena_floor_tiles.tres" id="floor"]
 [ext_resource type="TileSet" path="res://resources/floors/boss_arena_wall_tiles.tres" id="wall"]
 [ext_resource type="Shader" path="res://Shaders/smooth_pixels.gdshader" id="shader"]
-[ext_resource type="PackedScene" path="res://scenes/props/torch.tscn" id="torch"]
+[ext_resource type="Texture2D" path="res://sprites/trader/Npc_Trader_shop_big.webp" id="bookshelf"]
 [ext_resource type="Texture2D" path="res://sprites/trader/Npc_Trader_shop.webp" id="counter"]
-[ext_resource type="Texture2D" path="res://sprites/trader/Trader_pedestal.webp" id="stand"]
-[ext_resource type="Texture2D" path="res://sprites/items/Mana_potion.png" id="mana"]
-[ext_resource type="Texture2D" path="res://sprites/items/Health_potion.png" id="health"]
 
 [sub_resource type="ShaderMaterial" id="TileMaterial"]
 shader = ExtResource("shader")
 
 [node name="PreBossShop" type="Node2D"]
 
-[node name="Floor" type="TileMapLayer" parent="."]
+[node name="Floor" type="TileMapLayer" parent="." groups=["minimap_trader_floor"]]
 material = SubResource("TileMaterial")
 tile_map_data = PackedByteArray("AAAAAAAAAAASAAYAAAABAAAAAAAVAAcAAAACAAAAAAAUAAYAAAADAAAAAAATAAcAAAAEAAAAAAASAAYAAAAFAAAAAAAVAAcAAAAGAAAAAAAUAAYAAAAHAAAAAAATAAcAAAAIAAAAAAASAAYAAAAJAAAAAAAVAAcAAAAKAAAAAAAUAAYAAAAAAAEAAAATAAcAAAABAAEAAAATAAYAAAACAAEAAAATAAcAAAADAAEAAAATAAYAAAAEAAEAAAATAAcAAAAFAAEAAAATAAYAAAAGAAEAAAATAAcAAAAHAAEAAAATAAYAAAAIAAEAAAATAAcAAAAJAAEAAAATAAYAAAAKAAEAAAATAAcAAAAAAAIAAAAUAAYAAAABAAIAAAAVAAcAAAACAAIAAAASAAYAAAADAAIAAAATAAcAAAAEAAIAAAAUAAcAAAAFAAIAAAAVAAcAAAAGAAIAAAASAAcAAAAHAAIAAAATAAcAAAAIAAIAAAAUAAYAAAAJAAIAAAAVAAcAAAAKAAIAAAASAAYAAAAAAAMAAAAVAAcAAAABAAMAAAATAAYAAAACAAMAAAAVAAcAAAADAAMAAAATAAcAAAAEAAMAAAAVAAcAAAAFAAMAAAATAAcAAAAGAAMAAAAVAAcAAAAHAAMAAAATAAcAAAAIAAMAAAAVAAcAAAAJAAMAAAATAAYAAAAKAAMAAAAVAAcAAAAAAAQAAAASAAYAAAABAAQAAAAVAAcAAAACAAQAAAAUAAYAAAADAAQAAAATAAcAAAAEAAQAAAASAAcAAAAFAAQAAAAVAAcAAAAGAAQAAAAUAAcAAAAHAAQAAAATAAcAAAAIAAQAAAASAAYAAAAJAAQAAAAVAAcAAAAKAAQAAAAUAAYAAAAAAAUAAAATAAcAAAABAAUAAAATAAYAAAACAAUAAAATAAcAAAADAAUAAAATAAcAAAAEAAUAAAATAAcAAAAFAAUAAAATAAcAAAAGAAUAAAATAAcAAAAHAAUAAAATAAcAAAAIAAUAAAATAAcAAAAJAAUAAAATAAYAAAAKAAUAAAATAAcAAAAAAAYAAAAUAAYAAAABAAYAAAAVAAcAAAACAAYAAAASAAYAAAADAAYAAAATAAcAAAAEAAYAAAAUAAcAAAAFAAYAAAAVAAcAAAAGAAYAAAASAAcAAAAHAAYAAAATAAcAAAAIAAYAAAAUAAYAAAAJAAYAAAAVAAcAAAAKAAYAAAASAAYAAAAAAAcAAAAVAAcAAAABAAcAAAATAAYAAAACAAcAAAAVAAcAAAADAAcAAAATAAYAAAAEAAcAAAAVAAcAAAAFAAcAAAATAAYAAAAGAAcAAAAVAAcAAAAHAAcAAAATAAYAAAAIAAcAAAAVAAcAAAAJAAcAAAATAAYAAAAKAAcAAAAVAAcAAAAAAAgAAAASAAYAAAABAAgAAAAVAAcAAAACAAgAAAAUAAYAAAADAAgAAAATAAcAAAAEAAgAAAASAAYAAAAFAAgAAAAVAAcAAAAGAAgAAAAUAAYAAAAHAAgAAAATAAcAAAAIAAgAAAASAAYAAAAJAAgAAAAVAAcAAAAKAAgAAAAUAAYAAAA=")
 tile_set = ExtResource("floor")
@@ -24,7 +21,7 @@ use_parent_material = true
 tile_map_data = PackedByteArray("AAAAAAAAAAAWAAMAAAABAAAAAAAXAAMAAAACAAAAAAAXAAMAAAAIAAAAAAAWAAMAAAAJAAAAAAAXAAMAAAAKAAAAAAAXAAMAAAAAAAEAAAAXAAMAAAAKAAEAAAAXAAMAAAAAAAcAAAAXAAMAAAAKAAcAAAAXAAMAAAAAAAgAAAAWAAMAAAABAAgAAAAXAAMAAAACAAgAAAAXAAMAAAAIAAgAAAAWAAMAAAAJAAgAAAAXAAMAAAAKAAgAAAAXAAMAAAA=")
 tile_set = ExtResource("wall")
 
-[node name="TraderSpawn" type="Marker2D" parent="."]
+[node name="TraderSpawn" type="Marker2D" parent="." groups=["minimap_trader"]]
 position = Vector2(88, 64)
 
 [node name="ExitNorth" type="Marker2D" parent="."]
@@ -42,31 +39,17 @@ position = Vector2(88, 144)
 [node name="ShopDecor" type="Node2D" parent="."]
 texture_filter = 1
 
-[node name="WestTorch" parent="ShopDecor" instance=ExtResource("torch")]
-position = Vector2(23, 36)
-light_energy = 0.55
+[node name="BookshelfBackdrop" type="Sprite2D" parent="ShopDecor"]
+position = Vector2(88, 43)
+scale = Vector2(0.125, 0.125)
+texture = ExtResource("bookshelf")
 
-[node name="EastTorch" parent="ShopDecor" instance=ExtResource("torch")]
-position = Vector2(153, 36)
-light_energy = 0.55
-
-[node name="StockCounter" type="Sprite2D" parent="ShopDecor"]
-position = Vector2(31, 54)
-scale = Vector2(0.0740741, 0.0740741)
+[node name="TraderCounterFront" type="Sprite2D" parent="ShopDecor"]
+z_index = 1
+position = Vector2(56, 46)
+scale = Vector2(0.125, 0.125)
 texture = ExtResource("counter")
+centered = false
 region_enabled = true
 region_filter_clip_enabled = true
 region_rect = Rect2(66, 288, 432, 246)
-
-[node name="ManaOnDisplay" type="Sprite2D" parent="ShopDecor"]
-position = Vector2(31, 45)
-texture = ExtResource("mana")
-
-[node name="StockStand" type="Sprite2D" parent="ShopDecor"]
-position = Vector2(145, 108)
-scale = Vector2(0.16666667, 0.16666667)
-texture = ExtResource("stand")
-
-[node name="HealthOnDisplay" type="Sprite2D" parent="ShopDecor"]
-position = Vector2(145, 97)
-texture = ExtResource("health")

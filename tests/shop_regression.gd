@@ -874,17 +874,20 @@ func _test_new_game_and_restart() -> void:
 		"New Game checkpoints at the Forest entrance with the generated seed")
 	var starter := tree.current_scene.get_node("LevelUI/PauseLayer/StarterSelection")
 	check(tree.paused and starter.get_node("%Cards").get_child_count() == 3, "New Game offers three starting weapons")
+	check(starter.OPTIONS.map(func(weapon: WeaponData) -> String: return weapon.id)
+		== ["spear", "long_katana", "pistol"], "the same three weapons are offered at the start of each run")
+	var starter_id: String = starter.OPTIONS[1].id
 	key(KEY_RIGHT)
 	key(KEY_ENTER)
 	await starter.tree_exited
 	await settle()
-	check(player.gun.data.id == "spear" and player.weapon_slots[1] == null
+	check(player.gun.data.id == starter_id and player.weapon_slots[1] == null
 		and _read_checkpoint().get("forest_progress", {}).get("starter_selected") == true,
 		"the selected starter replaces the authored rifle and checkpoints before the buff")
 	tree.paused = false
 	await _continue_from_menu()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.paused and player.gun.data.id == "spear"
+	check(tree.paused and player.gun.data.id == starter_id
 		and not tree.current_scene.has_node("LevelUI/PauseLayer/StarterSelection"),
 		"Continue restores the selected starter before the buff without another weapon choice")
 	var picker := tree.current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
@@ -1161,8 +1164,8 @@ func _test_projectile_buffs() -> void:
 			else:
 				count.y += 1
 		counts.append(count)
-	check(counts[0].x > 0 and counts[1].x > counts[0].x and counts[1].y > counts[0].y,
-		"Looting boosts crate weapon odds and the potion fallback")
+	check(counts[0].x == 0 and counts[1].x == 0 and counts[0].y > 0 and counts[1].y > counts[0].y,
+		"Looting boosts crate potion odds and crates never roll weapons")
 	for buff in BuffManager.CLEAR_POOL:
 		if buff.buff_id not in [&"ricochet", &"deadly_strike"]:
 			manager.add_buff(buff)
