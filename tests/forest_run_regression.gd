@@ -131,6 +131,12 @@ func run() -> void:
 	var state := root.get_node("GlobalData")
 	var profile := root.get_node("PlayerProfile")
 	state.save_path = "user://forest_route_test.json"
+	change_scene_to_file(MENU)
+	await scene_changed
+	var menu_audio := root.get_node("Audio") as AudioStreamPlayer
+	check(menu_audio.stream.resource_path.ends_with("/portal_at_rest.wav") and menu_audio.playing
+		and menu_audio.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the main menu plays the looping portal theme")
+	await process_frame
 	for seed_value in range(1,17):
 		state.start_new_run()
 		state.starting_buff_chosen = true
@@ -210,6 +216,8 @@ func run() -> void:
 		var before_shop := unit.global_position
 		await interact()
 		check(paused and is_instance_valid(floor.shop_menu) and floor.shop_menu.visible, "trader opens the existing shop panel")
+		check(menu_audio.stream == floor.config.music and menu_audio.playing and not menu_audio.stream_paused,
+			"the shop panel keeps the exploration track playing")
 		if is_instance_valid(floor.shop_menu):
 			check(floor.shop_menu.mysterious_tab.visible and floor.shop_menu.pacts.map(func(offer): return offer.buff.buff_id)
 				== [&"movement_surge", &"arcane_pact"], "Forest Trader offers Movement Surge and Arcane Pact")
@@ -352,6 +360,8 @@ func run() -> void:
 		var gems_before: int = profile.gems
 		boss.take_damage(999)
 		check(profile.gems == gems_before + number + 1, "boss %d immediately banks its gem reward" % number)
+		check(audio.stream == (floor.config.music if number < 3 else null),
+			"floor %d leaves boss music for its post-fight rewards" % number)
 		if number < 3:
 			var picker: Control
 			for i in range(75):
@@ -360,6 +370,8 @@ func run() -> void:
 				if picker != null:
 					break
 			check(is_instance_valid(picker) and paused, "floor %d boss offers a buff before descending" % number)
+			check(audio.stream == floor.config.music and audio.playing and not audio.stream_paused,
+				"floor %d exploration music continues during boss reward selection" % number)
 			if not is_instance_valid(picker):
 				quit(1)
 				return
@@ -514,6 +526,14 @@ func test_later_floor_shops(state: Node) -> void:
 			check(trader != null and not floor.shop_door.is_closed
 				and not shop_entrance_is_blocked(floor, shop_entrance(floor)),
 				"floor %d seed %d unlocks a walk-in shop after the last wave" % [number, layout_seed])
+			if layout_seed == 16 and trader != null:
+				await move_player(unit, trader.global_position + Vector2(0, 8))
+				await interact()
+				var audio := root.get_node("Audio") as AudioStreamPlayer
+				check(paused and audio.stream == floor.config.music and audio.playing and not audio.stream_paused,
+					"floor %d shop continues its exploration loop while open" % number)
+				if is_instance_valid(floor.shop_menu):
+					floor.shop_menu.request_back()
 
 func test_combat_economy(state: Node) -> void:
 	var player := state.player as CharacterBody2D

@@ -34,6 +34,8 @@ const VICTORY := preload("res://sounds/ui/reward_victory.wav")
 const MUSIC_LEVEL := -14.0
 const MUSIC_FADE := 0.52
 const SILENCE := -60.0
+const COMBAT_DUCK_DB := -7.0
+const COMBAT_DUCK_RADIUS := 160.0
 const SFX_POOL_SIZE := 8
 const UI_POOL_SIZE := 5
 const WORLD_POOL_SIZE := 20
@@ -45,11 +47,15 @@ var world_pool: Array[AudioStreamPlayer2D] = []
 var _last_impact_ms: Dictionary[Cue, int] = {}
 var _outgoing_music: AudioStreamPlayer
 var _music_fade: Tween
+var _combat_duck: Tween
+var _music_cue_gain := AudioEffectAmplify.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	bus = &"Music"
 	volume_db = MUSIC_LEVEL
+	# Keep cue ducking independent of crossfades and the saved Music slider.
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), _music_cue_gain)
 	_outgoing_music = _make_player(&"Music")
 	for index in SFX_POOL_SIZE:
 		sfx_pool.append(_make_player(sfx_bus))
@@ -117,7 +123,20 @@ func play_cue(cue: Cue, at: Vector2, gain_db := -5.0) -> void:
 		if now - _last_impact_ms.get(cue, -1000) < 100:
 			return
 		_last_impact_ms[cue] = now
-	play_world_sfx(CUES[cue], at, 1.0, gain_db)
+	var sample: AudioStream = CUES[cue]
+	play_world_sfx(sample, at, 1.0, gain_db)
+	if cue <= Cue.BLIGHT:
+		var camera := get_viewport().get_camera_2d()
+		if camera != null and camera.get_screen_center_position().distance_squared_to(at) <= COMBAT_DUCK_RADIUS * COMBAT_DUCK_RADIUS:
+			_make_room_for_cue(sample.get_length())
+
+func _make_room_for_cue(duration: float) -> void:
+	if _combat_duck != null:
+		_combat_duck.kill()
+	_combat_duck = create_tween()
+	_combat_duck.tween_property(_music_cue_gain, "volume_db", COMBAT_DUCK_DB, 0.025)
+	_combat_duck.tween_interval(duration)
+	_combat_duck.tween_property(_music_cue_gain, "volume_db", 0.0, 0.28)
 
 func play_world_sfx(sample: AudioStream, at: Vector2, pitch := 1.0, gain_db := 0.0) -> void:
 	if sample == null:
@@ -132,6 +151,9 @@ func play_world_sfx(sample: AudioStream, at: Vector2, pitch := 1.0, gain_db := 0
 			return
 
 func _stop_world_sounds() -> void:
+	if _combat_duck != null:
+		_combat_duck.kill()
+	_music_cue_gain.volume_db = 0.0
 	for player in world_pool:
 		player.stop()
 	_last_impact_ms.clear()

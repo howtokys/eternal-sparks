@@ -1,4 +1,5 @@
 // Run from the project root with node tools/generate_audio.mjs.
+// Pass --music-only to refresh the score without rebuilding the sound effects.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -28,7 +29,7 @@ function layer(out, start, seconds, pan, sample) {
   }
 }
 
-function write(path, samples, peak, mono = false) {
+function write(path, samples, peak, mono = false, rms = null) {
   const channels = mono ? 1 : 2;
   const size = samples[0].length * channels * 2;
   const wav = Buffer.alloc(44 + size);
@@ -45,8 +46,14 @@ function write(path, samples, peak, mono = false) {
   wav.write("data", 36);
   wav.writeUInt32LE(size, 40);
   let max = 0;
-  for (const track of samples) for (const value of track) max = Math.max(max, Math.abs(value));
-  const gain = max ? peak / max : 1;
+  let energy = 0;
+  for (const track of samples) for (const value of track) {
+    max = Math.max(max, Math.abs(value));
+    if (rms !== null) energy += value * value;
+  }
+  const peakGain = max ? peak / max : 1;
+  const measuredRms = Math.sqrt(energy / (samples.length * samples[0].length));
+  const gain = rms !== null && measuredRms > 0 ? Math.min(peakGain, rms / measuredRms) : peakGain;
   for (let i = 0; i < samples[0].length; i++) {
     for (let channel = 0; channel < channels; channel++) {
       wav.writeInt16LE(Math.round(samples[channel][i] * gain * 32767), 44 + (i * channels + channel) * 2);
@@ -88,57 +95,155 @@ function sweep(out, start, length, from, to, gain, grit = 0, edge = 0.012, bowed
   });
 }
 
-// Each score uses an eight-bar arrangement. Delays wrap into the next loop.
+// The music is original and synthesized here. Each part is played into a
+// circular buffer so decays and echoes continue across the loop point.
+const chords = {
+  minor: [0, 3, 7, 12], minor9: [0, 3, 7, 14], major: [0, 4, 7, 12],
+  major7: [0, 4, 7, 11], sus: [0, 5, 7, 14], fifth: [0, 7, 12, 19],
+  uneasy: [0, 3, 6, 12],
+};
+
 const scores = [
-  { name: "portal_at_rest", bpm: 78, keys: [45, 41, 48, 43, 45, 41, 50, 43],
-    line: [12, 19, 15, 22, 19, 15, 14, 12], voice: "glass", drive: 0.12, mode: "minor" },
-  { name: "forest", bpm: 94, keys: [50, 50, 53, 48, 50, 55, 53, 48],
-    line: [12, 15, 19, 17, 15, 10, 12, 7], voice: "wood", drive: 0.32, mode: "minor" },
-  { name: "ice", bpm: 82, keys: [54, 50, 57, 52, 54, 50, 52, 49],
-    line: [24, 19, 22, 15, 26, 19, 17, 14], voice: "glass", drive: 0.13, mode: "minor" },
-  { name: "frozen_ruins", bpm: 108, keys: [47, 47, 48, 45, 47, 50, 48, 46],
-    line: [12, 13, 19, 15, 10, 12, 18, 13], voice: "pulse", drive: 0.43, mode: "dark" },
-  { name: "dark_knight", bpm: 132, keys: [45, 45, 41, 43, 45, 48, 41, 44],
-    line: [12, 19, 15, 13, 12, 15, 17, 22], voice: "pulse", drive: 0.65, mode: "minor" },
-  { name: "goblin_giant", bpm: 120, keys: [43, 43, 48, 41, 43, 46, 48, 42],
-    line: [12, 12, 15, 10, 10, 17, 15, 13], voice: "wood", drive: 0.8, mode: "dark" },
-  { name: "zombie_man", bpm: 145, keys: [42, 42, 43, 40, 42, 45, 43, 41],
-    line: [12, 13, 18, 12, 15, 13, 22, 18], voice: "glass", drive: 0.62, mode: "dark" },
+  {
+    name: "portal_at_rest", bpm: 64, bar: 4, voice: "chime", octave: 12, rms: 0.10,
+    harmony: [[50, "minor9"], [46, "major7"], [53, "major"], [48, "sus"],
+      [50, "minor9"], [46, "major7"], [43, "minor9"], [45, "sus"]],
+    phrases: [[[0.25, 0, 1.5], [1.7, 1, 1.25], [2.65, 2, 1.6]],
+      [[0.5, 3, 1.45], [2.0, 2, 1.3], [3.25, 1, 1.6]]],
+    bass: [[0, 0, 3.6]], pad: 0.10, echo: 0.78,
+  },
+  {
+    name: "forest", bpm: 96, bar: 4, voice: "pluck", octave: 12, rms: 0.13,
+    harmony: [[50, "minor"], [55, "major"], [53, "major7"], [48, "major"],
+      [50, "minor"], [55, "major"], [46, "major7"], [48, "sus"]],
+    phrases: [[[0, 0, 0.8], [0.75, 1, 0.5], [1.5, 2, 0.75], [2.75, 3, 1.1]],
+      [[0.25, 2, 0.65], [1.25, 1, 0.6], [2, 0, 0.8], [3.5, 1, 0.6]]],
+    bass: [[0, 0, 1.15], [1.75, 2, 0.75], [3, 0, 0.7]], pad: 0.055, echo: 0.33,
+    drums: [[0, 0.12], [2.5, 0.08]], ticks: [[1, 0.045], [3, 0.055]],
+  },
+  {
+    name: "ice", bpm: 76, bar: 4, voice: "ice_bell", octave: 24, rms: 0.115,
+    harmony: [[54, "minor9"], [50, "major7"], [57, "sus"], [52, "major"],
+      [54, "minor9"], [50, "major7"], [52, "sus"], [49, "fifth"]],
+    phrases: [[[0.4, 2, 1.2], [2.9, 3, 1.3]],
+      [[0, 1, 1.2], [1.55, 0, 1.1], [3.0, 2, 1.5]]],
+    bass: [[0, 0, 3.6]], pad: 0.10, echo: 0.62,
+  },
+  {
+    name: "frozen_ruins", bpm: 88, bar: 4, voice: "reed", octave: 12, rms: 0.125,
+    harmony: [[47, "minor"], [48, "major7"], [47, "uneasy"], [45, "sus"],
+      [47, "minor9"], [50, "minor"], [48, "major7"], [46, "uneasy"]],
+    phrases: [[[0, 0, 0.5], [0.5, 1, 0.7], [2.25, 2, 0.9]],
+      [[0.75, 3, 0.64], [2, 2, 0.6], [3.15, 1, 0.6]]],
+    bass: [[0, 0, 1.75], [2.5, 0, 0.9]], pad: 0.07, echo: 0.5,
+    drums: [[0, 0.15], [2.5, 0.08]], ticks: [[1.25, 0.055], [3.65, 0.05]],
+  },
+  {
+    name: "dark_knight", bpm: 128, bar: 4, voice: "brass", octave: 12, rms: 0.143,
+    harmony: [[50, "minor"], [50, "fifth"], [46, "major"], [45, "sus"],
+      [50, "minor"], [48, "major"], [46, "major"], [45, "fifth"]],
+    phrases: [[[0, 0, 0.65], [0.75, 0, 0.5], [1.5, 1, 0.55], [2.25, 2, 0.9]],
+      [[0, 3, 0.9], [1.5, 2, 0.55], [2.5, 1, 0.7], [3.5, 0, 0.42]]],
+    bass: [[0, 0, 0.65], [0.75, 0, 0.4], [1.5, 2, 0.5], [2.25, 0, 0.65], [3.25, 0, 0.5]],
+    pad: 0.058, echo: 0.38, drums: [[0, 0.24], [1.5, 0.1], [2.25, 0.19], [3.5, 0.11]],
+    ticks: [[1, 0.105], [3, 0.10]],
+  },
+  {
+    name: "goblin_giant", bpm: 172, bar: 6, voice: "mallet", octave: 7, rms: 0.138,
+    harmony: [[43, "fifth"], [43, "minor"], [46, "major"], [41, "sus"],
+      [43, "minor"], [48, "fifth"], [46, "major"], [42, "uneasy"]],
+    phrases: [[[0, 0, 1.15], [1, 0, 0.65], [3, 2, 1.2]],
+      [[0.5, 1, 0.65], [2, 2, 0.8], [3, 0, 1.1], [4.5, 1, 0.8]]],
+    bass: [[0, 0, 1.65], [3, 0, 1.45]], pad: 0.05, echo: 0.65,
+    drums: [[0, 0.32], [3, 0.24], [4, 0.12]], ticks: [[2, 0.085], [5, 0.11]],
+  },
+  {
+    name: "zombie_man", bpm: 188, bar: 7, voice: "reed", octave: 12, rms: 0.14,
+    harmony: [[42, "uneasy"], [43, "major"], [42, "minor"], [40, "sus"],
+      [42, "uneasy"], [45, "fifth"], [43, "major7"], [41, "uneasy"]],
+    phrases: [[[0, 0, 0.7], [1.15, 1, 0.65], [2.5, 0, 0.73], [4.5, 2, 0.7], [6, 1, 0.6]],
+      [[0, 3, 0.8], [2, 1, 0.55], [3, 1, 0.56], [4, 2, 0.72], [5.65, 0, 0.75]]],
+    bass: [[0, 0, 1.2], [2, 0, 1.3], [4, 2, 1.05], [6, 0, 0.55]],
+    pad: 0.056, echo: 0.5, drums: [[0, 0.22], [2, 0.15], [4, 0.19], [6, 0.15]],
+    ticks: [[1.5, 0.095], [3.5, 0.085], [5, 0.07]],
+  },
 ];
+
+function scoreNote(out, start, length, pitch, amount, pan, voice) {
+  const hz = 440 * 2 ** ((pitch - 69) / 12);
+  layer(out, start, length, pan, (time, progress) => {
+    const phase = tau * hz * time;
+    const attack = voice === "pad" ? 0.30 : voice === "brass" ? 0.05 : 0.012;
+    const edge = Math.min(1, time / attack) * Math.min(1, (1 - progress) * 6);
+    const fundamental = Math.sin(phase);
+    let tone;
+    switch (voice) {
+      case "pad":
+        tone = fundamental + 0.17 * Math.sin(phase * 2) + 0.14 * Math.sin(phase * 1.004);
+        tone *= 0.87 + 0.13 * Math.sin(tau * 0.37 * time);
+        break;
+      case "chime":
+      case "ice_bell":
+        tone = Math.exp(-time * 2.1) * fundamental;
+        tone += 0.27 * Math.exp(-time * 6) * Math.sin(phase * (voice === "ice_bell" ? 2.73 : 2.015));
+        tone += 0.12 * Math.exp(-time * 11) * Math.sin(phase * 3.97);
+        break;
+      case "reed":
+        tone = 0.76 * Math.sin(phase + 0.35 * Math.sin(phase * 2)) + 0.17 * Math.sin(phase * 2.006);
+        tone *= Math.exp(-progress * 1.3);
+        break;
+      case "brass":
+        tone = 0.76 * fundamental + 0.22 * Math.sin(phase * 2) + 0.12 * Math.sin(phase * 3);
+        tone *= 0.84 + 0.16 * Math.sin(tau * 4.5 * time);
+        break;
+      case "mallet":
+        tone = Math.exp(-time * 5.2) * fundamental + 0.28 * Math.exp(-time * 13) * Math.sin(phase * 3.91);
+        break;
+      default:
+        tone = (0.82 * fundamental + 0.20 * Math.sin(phase * 2) +
+          0.16 * Math.exp(-time * 9) * Math.sin(phase * 3)) * Math.exp(-time * 4.5);
+    }
+    return amount * edge * tone;
+  });
+}
 
 for (const score of scores) {
   const beat = 60 / score.bpm;
-  const out = buffer(32 * beat);
-  for (let bar = 0; bar < 8; bar++) {
-    const start = bar * 4 * beat;
-    const key = score.keys[bar];
-    const third = score.mode === "dark" && bar % 2 ? 1 : 3;
-    for (const [index, interval] of [0, third, 7, 12].entries()) {
-      note(out, start + index * 0.04, beat * 3.85, key + interval + 12, 0.12,
-        (index - 1.5) * 0.37, "veil");
+  const bars = score.harmony.length * 2;
+  const out = buffer(bars * score.bar * beat);
+  for (let bar = 0; bar < bars; bar++) {
+    const at = bar * score.bar * beat;
+    const [root, harmony] = score.harmony[bar % score.harmony.length];
+    const chord = chords[harmony];
+    for (const [index, interval] of chord.slice(0, 3).entries()) {
+      scoreNote(out, at + beat * index * 0.19, beat * (score.bar + 0.5),
+        root + interval + (index === 0 ? 0 : 12), score.pad, (index - 1) * 0.48, "pad");
     }
-    const steps = score.drive > 0.55 ? [0, 0.75, 1.5, 2, 2.75, 3.5] : [0, 1.5, 2.5];
-    for (const [i, step] of steps.entries()) {
-      const octave = i % 3 === 2 ? 7 : 0;
-      note(out, start + beat * step, beat * 0.68, key - 12 + octave, 0.35, 0, "wood");
+    for (const [step, degree, length] of score.bass) {
+      scoreNote(out, at + beat * step, beat * length, root - 12 + chord[degree], 0.22, 0, "pluck");
     }
-    for (const [i, step] of [0.5, 1.25, 2, 3, 3.5].entries()) {
-      if (score.drive < 0.2 && i % 2 && bar % 2 === 0) continue;
-      const pitch = key + score.line[(i + bar * 2) % score.line.length];
-      note(out, start + beat * step, beat * (score.voice === "glass" ? 1.3 : 0.65),
-        pitch, 0.23, i % 2 ? 0.4 : -0.36, score.voice);
-      note(out, start + beat * (step + 0.75), beat * 0.7, pitch, 0.058, i % 2 ? -0.58 : 0.58, score.voice);
+    const phrase = score.phrases[(bar + Math.floor(bar / 8)) % 2];
+    for (const [index, [step, degree, length]] of phrase.entries()) {
+      if (bar === bars - 1 && index === phrase.length - 1) continue;
+      const pitch = root + score.octave + chord[degree];
+      const pan = index % 2 ? 0.26 : -0.28;
+      scoreNote(out, at + beat * step, beat * length, pitch, 0.22, pan, score.voice);
+      scoreNote(out, at + beat * (step + score.echo), beat * length, pitch, 0.044, -pan * 2, score.voice);
     }
-    for (const step of [0, 2.0, ...(score.drive > 0.55 ? [2.75, 3.5] : [])]) {
-      sweep(out, start + beat * step, 0.2, 107, 41, score.drive * 0.62, 0.12);
+    for (const [step, gain] of score.drums ?? []) {
+      sweep(out, at + beat * step, 0.21, 105, 43, gain, 0.07, 0.014);
     }
-    for (const step of [1, 3]) {
-      sweep(out, start + beat * step, 0.105, 360, 170, score.drive * 0.4, 0.81);
+    for (const [step, gain] of score.ticks ?? []) {
+      sweep(out, at + beat * step, 0.09, 370, 160, gain, 0.52);
     }
   }
-  write(`sounds/music/${score.name}.wav`, out, 0.66);
+  write(`sounds/music/${score.name}.wav`, out, 0.56, false, score.rms);
 }
 
+if (process.argv.includes("--music-only")) process.exit(0);
+
+// Keep the established sound effects reproducible when regenerating all audio.
+noise = 2982560281;
 const cues = {
   "actors/skeleton_windup": [[0, 0.18, 640, 940, 0.7, 0.48], [0.09, 0.14, 990, 1040, 0.38, 0.2]],
   "actors/boar_windup": [[0, 0.33, 82, 152, 0.8, 0.58, 0.11, true]],

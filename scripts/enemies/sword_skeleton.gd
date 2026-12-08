@@ -51,7 +51,7 @@ func _hunt(delta: float) -> void:
 
 func _swing() -> void:
 	phase = Phase.RECOVERY
-	Audio.play_cue(Audio.Cue.SWEEP, global_position, -10.0)
+	Audio.play_cue(Audio.Cue.SWEEP, global_position, -5.0)
 	queue_redraw()
 	phase_left = recovery_time
 	animate(&"swing")
