@@ -1,6 +1,7 @@
 extends Control
 
 const START_ROOM := "res://scenes/levels/First_Room.tscn"
+const FOREST_RUN := "res://scenes/levels/dungeon/main.tscn"
 const MAIN_MENU := "res://scenes/ui/Main-Menu.tscn"
 
 
@@ -12,7 +13,8 @@ func _ready() -> void:
 
 func _leave(restart: bool) -> void:
 	var tree := get_tree()
-	var result := tree.change_scene_to_file(START_ROOM if restart else MAIN_MENU)
+	var start := FOREST_RUN if GlobalData.finished_in_forest else START_ROOM
+	var result := tree.change_scene_to_file(start if restart else MAIN_MENU)
 	if result != OK:
 		push_error("Could not leave game over: %s" % error_string(result))
 		return

@@ -1,6 +1,7 @@
 extends Node
 
 const FIRST_ROOM = "res://scenes/levels/First_Room.tscn"
+const FOREST_RUN = "res://scenes/levels/dungeon/main.tscn"
 const SHOP_ROOM = "res://scenes/shop/shop_room.tscn"
 const MYSTERIOUS_ROOM = "res://scenes/shop/mysterious_shop_room.tscn"
 const WORLD = "res://scenes/levels/World.tscn"
@@ -840,23 +841,24 @@ func _test_new_game_and_restart() -> void:
 	await tree.scene_changed
 	await settle()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.current_scene.scene_file_path == FIRST_ROOM and tree.paused
+	check(tree.current_scene.scene_file_path == FOREST_RUN and tree.paused
 			and _run_is_fresh(player) and AudioServer.get_bus_volume_db(0) == -4.0,
-		"New Game opens First Room, clears the previous run and keeps volume")
+		"New Game opens the Forest run, clears the previous run and keeps volume")
 	check(not GlobalData.is_shop_stock_sold(&"first_room.health_potion")
 			and _read_checkpoint().get("sold_shop_stock", {}).is_empty(), "New Game replenishes the trader stock")
-	check(tree.get_nodes_in_group("enemy").size() == 5 and GlobalData.defeated_enemies.is_empty(), "New Game restores all five boar spawns")
+	check(tree.current_scene.rooms.size() >= 5 and tree.current_scene.boss_arena != null
+			and GlobalData.defeated_enemies.is_empty(), "New Game generates combat rooms and a boss arena")
 	check(player.weapon_slots[1] == null and player.gun.data.id == "auto_rifle" and player.active_weapon_slot == 0
 			and not GlobalData.is_shop_stock_sold(&"shop_room.shotgun"), "New Game resets loadout and weapon stock")
-	var authored_room := preload(FIRST_ROOM).instantiate()
-	var authored_spawn: Vector2 = authored_room.get_node("Player").position
-	authored_room.free()
+	var entrance_spawn: Vector2 = tree.current_scene.rooms[0].get_node("Player").global_position
+	var layout_seed := GlobalData.forest_seed
 	var checkpoint := _read_checkpoint()
-	check(player.global_position.is_equal_approx(authored_spawn) and checkpoint.get("scene") == FIRST_ROOM
+	check(player.global_position.is_equal_approx(entrance_spawn) and checkpoint.get("scene") == FOREST_RUN
+			and int(checkpoint.get("forest_seed", 0)) == layout_seed
 			and checkpoint.get("money") == 0 and checkpoint.get("buffs", []).is_empty()
 			and checkpoint.get("health_sacrifice") == 0 and checkpoint.get("shield_sacrifice") == 0
 			and checkpoint.get("mana_sacrifice") == 0,
-		"New Game uses the authored spawn and replaces the old checkpoint with First Room")
+		"New Game checkpoints at the Forest entrance with the generated seed")
 	var picker := tree.current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
 	key(KEY_ESCAPE)
 	check(tree.paused and picker.visible and picker.cards.get_child(0).has_focus()
@@ -897,17 +899,21 @@ func _test_new_game_and_restart() -> void:
 	await settle()
 	check(not tree.paused and GlobalData.starting_buff_chosen and player.buff_manager.get_buff_level(starting_id) == 1
 			and player.buff_manager.get_active_buffs().size() == 1 and tree.current_scene.get_node("LevelUI/HUD").buff_list.get_child_count() == 1,
-		"choosing one starting buff updates the HUD, guards a second press and resumes First Room")
+		"choosing one starting buff updates the HUD, guards a second press and resumes Forest")
 	await _continue_from_menu()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.current_scene.scene_file_path == FIRST_ROOM and player.global_position.is_equal_approx(authored_spawn)
+	check(tree.current_scene.scene_file_path == FOREST_RUN and player.global_position.is_equal_approx(entrance_spawn)
+			and GlobalData.forest_seed == layout_seed
 			and GlobalData.starting_buff_chosen and player.buff_manager.get_buff_level(starting_id) == 1
 			and not tree.current_scene.has_node("LevelUI/PauseLayer/BuffSelection") and not tree.paused,
-		"Continue restores the chosen starting buff in First Room without prompting again")
+		"Continue restores the Forest seed and chosen starting buff at the entrance")
 
 
 func _test_combat_buffs() -> void:
 	var tree := get_tree()
+	GlobalData.start_new_run()
+	await load_room(FIRST_ROOM)
+	await choose_starter()
 	var player := GlobalData.player as DungeonPlayer
 	var manager := player.buff_manager
 	var room := tree.current_scene
@@ -1039,6 +1045,9 @@ func _test_combat_buffs() -> void:
 	await choose_starter()
 
 func _test_projectile_buffs() -> void:
+	GlobalData.start_new_run()
+	await load_room(FIRST_ROOM)
+	await choose_starter()
 	var player := GlobalData.player as DungeonPlayer
 	var room := get_tree().current_scene
 	var manager := player.buff_manager

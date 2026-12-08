@@ -42,11 +42,15 @@ var save_path: String = SAVE_PATH
 var run_finished: bool = false
 var save_pending: bool = false
 var money: int = 0
+var forest_seed: int = 0
+var forest_checkpoint_state := -1
+var finished_in_forest := false
 
-func finish_run() -> void:
+func finish_run(victory := false) -> void:
 	if run_finished:
 		return
 	run_finished = true
+	finished_in_forest = get_tree().current_scene.is_in_group("forest_run")
 	is_loading_save = false
 	get_tree().paused = true
 	if FileAccess.file_exists(save_path):
@@ -59,7 +63,8 @@ func finish_run() -> void:
 				file.close()
 			else:
 				push_error("Could not retire the finished run checkpoint: %s" % error_string(error))
-	get_tree().change_scene_to_file.call_deferred("res://scenes/ui/game_over.tscn")
+	var ending := "res://scenes/ui/forest_victory.tscn" if victory else "res://scenes/ui/game_over.tscn"
+	get_tree().change_scene_to_file.call_deferred(ending)
 
 
 func start_new_run() -> void:
@@ -73,6 +78,9 @@ func start_new_run() -> void:
 	return_room_path = ""
 	return_spawn_id = ""
 	starting_buff_chosen = false
+	forest_seed = 0
+	forest_checkpoint_state = -1
+	finished_in_forest = false
 	run_player_state.clear()
 	sold_shop_stock.clear()
 	clear_rewards.clear()
@@ -203,6 +211,10 @@ func save_game() -> void:
 	var scene := get_tree().current_scene
 	if scene == null or scene.scene_file_path.is_empty() or scene.is_in_group("practice_room"):
 		return
+	var forest := scene.is_in_group("forest_run")
+	# The first version checkpoints at the entrance, then replaces it after the starter choice.
+	if forest and forest_checkpoint_state == int(starting_buff_chosen):
+		return
 
 	saved_position = player.global_position
 	has_saved_position = true
@@ -220,6 +232,7 @@ func save_game() -> void:
 		"sold_shop_stock": sold_shop_stock,
 		"clear_rewards": clear_rewards,
 		"defeated_enemies": defeated_enemies,
+		"forest_seed": forest_seed,
 	})
 
 	var temporary_path := save_path + ".tmp"
@@ -237,6 +250,8 @@ func save_game() -> void:
 	var rename_error := DirAccess.rename_absolute(temporary_path, save_path)
 	if rename_error != OK:
 		push_warning("Could not replace run checkpoint: %s" % error_string(rename_error))
+	elif forest:
+		forest_checkpoint_state = int(starting_buff_chosen)
 
 
 func load_save_data() -> bool:
@@ -259,6 +274,9 @@ func load_save_data() -> bool:
 	return_spawn_id = spawn if spawn is String else ""
 	saved_scene_path = _resolve_saved_scene(data.get("scene"))
 	starting_buff_chosen = data.get("starting_buff_chosen", false) == true
+	var saved_seed: Variant = data.get("forest_seed", 0)
+	forest_seed = int(saved_seed) if saved_seed is int or saved_seed is float else 0
+	forest_checkpoint_state = int(starting_buff_chosen) if forest_seed > 0 else -1
 	run_player_state = data
 	clear_rewards = _resolve_saved_rooms(data.get("clear_rewards"))
 	defeated_enemies = _resolve_saved_rooms(data.get("defeated_enemies"))

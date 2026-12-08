@@ -414,7 +414,7 @@ func _on_enemy_defeated() -> void:
 			meteor_remaining = METEOR_PERIOD
 		GlobalData.request_save()
 	var room := get_tree().current_scene
-	if room == null or GlobalData.clear_rewards.has(room.scene_file_path):
+	if room == null or room.is_in_group("forest_run") or GlobalData.clear_rewards.has(room.scene_file_path):
 		return
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if room.is_ancestor_of(enemy) and not enemy.is_queued_for_deletion():
@@ -424,7 +424,7 @@ func _on_enemy_defeated() -> void:
 
 func _offer_pending_reward() -> void:
 	var room := get_tree().current_scene
-	if room == null or GlobalData.clear_rewards.get(room.scene_file_path, "") != "pending":
+	if room == null or room.is_in_group("forest_run") or GlobalData.clear_rewards.get(room.scene_file_path, "") != "pending":
 		return
 	# Older First Room saves can owe both choices. Give each picker its own pause.
 	var starter := get_tree().get_first_node_in_group(&"starting_buff_picker")

@@ -18,3 +18,5 @@ A Godot roguelike.
 Open [Enemy Playground](scenes/practice/Enemy_Playground.tscn) or [Weapon Range](scenes/practice/Weapon_Range.tscn) and press **F6** to run that scene.
 
 Right-click for a short, mana-free strike with any weapon equipped. When an enemy crowds the muzzle, strike to push it back and make room to fire.
+
+**New Game** starts the Forest run. Choose a buff, open the entrance chest for a spear, then fight through the generated rooms to the Dark Knight. **Continue** restores the entrance checkpoint and the same layout. Encounters and loot reset to their starting state.

@@ -2,7 +2,7 @@ extends Control
 
 
 const BGM = preload("res://sounds/music/dungeon_menu_loop.wav")
-const START_ROOM := "res://scenes/levels/First_Room.tscn"
+const START_ROOM := "res://scenes/levels/dungeon/main.tscn"
 const LEGACY_SAVE_ROOM := "res://scenes/levels/World.tscn"
 
 

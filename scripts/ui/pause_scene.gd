@@ -72,7 +72,8 @@ func _restart_pressed() -> void:
 	await click_sfx.finished
 
 	var room := get_tree().current_scene
-	var restart_scene := room.scene_file_path if room.is_in_group("practice_room") else "res://scenes/levels/First_Room.tscn"
+	var restart_here := room.is_in_group("practice_room") or room.is_in_group("forest_run")
+	var restart_scene := room.scene_file_path if restart_here else "res://scenes/levels/First_Room.tscn"
 	GlobalData.start_new_run()
 	resume()
 	var result := get_tree().change_scene_to_file(restart_scene)
