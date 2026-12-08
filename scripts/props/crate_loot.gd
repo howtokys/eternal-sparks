@@ -2,12 +2,17 @@ extends RefCounted
 
 const PICKUP := preload("res://scenes/items/pickup.tscn")
 const WEAPON_LOOT := preload("res://scripts/weapons/weapon_loot.gd")
+const DROP_RATE_MULTIPLIER := 0.97
 const BROWN_WEAPON_CHANCE := 0.15
 const BLUE_WEAPON_CHANCE := 0.07
 const GOLD_WEAPON_CHANCE := 0.05
 
 static func roll(looting: int, possible_loot: Array[ItemData]) -> ItemData:
-	var weapon_roll := randf()
+	var drop_roll := randf()
+	if drop_roll >= DROP_RATE_MULTIPLIER:
+		return null
+	# Rescale the remaining rolls so weapon tiers and the potion fallback keep their proportions.
+	var weapon_roll := drop_roll / DROP_RATE_MULTIPLIER
 	var brown_cutoff := BROWN_WEAPON_CHANCE + looting * 0.01
 	var blue_cutoff := brown_cutoff + BLUE_WEAPON_CHANCE
 	if weapon_roll < brown_cutoff:

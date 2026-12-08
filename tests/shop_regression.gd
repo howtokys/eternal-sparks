@@ -874,17 +874,18 @@ func _test_new_game_and_restart() -> void:
 		"New Game checkpoints at the Forest entrance with the generated seed")
 	var starter := tree.current_scene.get_node("LevelUI/PauseLayer/StarterSelection")
 	check(tree.paused and starter.get_node("%Cards").get_child_count() == 3, "New Game offers three starting weapons")
+	var starter_id: String = starter.options[1].id
 	key(KEY_RIGHT)
 	key(KEY_ENTER)
 	await starter.tree_exited
 	await settle()
-	check(player.gun.data.id == "spear" and player.weapon_slots[1] == null
+	check(player.gun.data.id == starter_id and player.weapon_slots[1] == null
 		and _read_checkpoint().get("forest_progress", {}).get("starter_selected") == true,
 		"the selected starter replaces the authored rifle and checkpoints before the buff")
 	tree.paused = false
 	await _continue_from_menu()
 	player = GlobalData.player as DungeonPlayer
-	check(tree.paused and player.gun.data.id == "spear"
+	check(tree.paused and player.gun.data.id == starter_id
 		and not tree.current_scene.has_node("LevelUI/PauseLayer/StarterSelection"),
 		"Continue restores the selected starter before the buff without another weapon choice")
 	var picker := tree.current_scene.get_node("LevelUI/PauseLayer/BuffSelection")

@@ -182,8 +182,8 @@ func test_crate_rolls() -> void:
 		var brown := counts[0] * 100.0 / SAMPLES
 		var blue := counts[1] * 100.0 / SAMPLES
 		var gold := counts[2] * 100.0 / SAMPLES
-		check(absf(brown - (15.0 + level)) <= 0.4 and absf(blue - 7.0) <= 0.4
-			and absf(gold - 5.0) <= 0.4 and potions > 0 and unexpected == 0,
+		check(absf(brown - (15.0 + level) * 0.97) <= 0.4 and absf(blue - 7.0 * 0.97) <= 0.4
+			and absf(gold - 5.0 * 0.97) <= 0.4 and potions > 0 and unexpected == 0,
 			"crate rolls at Looting %d: %.2f%% Brown, %.2f%% Blue, %.2f%% Gold, with potion fallback" %
 			[level, brown, blue, gold])
 	crate.free()

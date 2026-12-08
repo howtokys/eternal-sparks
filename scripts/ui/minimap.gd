@@ -11,6 +11,7 @@ const PLAYER_COLOR := Color("#8bf3e2")
 const CHEST_COLOR := Color("#ffc65f")
 const ENEMY_COLOR := Color("#ff776a")
 const BOSS_COLOR := Color("#eca1ff")
+const TRADER_FLOOR_COLOR := Color("#77a2ac")
 const LABEL_COLOR := Color("#e2cba5")
 const MARKER_OUTLINE := Color("#211923")
 
@@ -18,6 +19,7 @@ var level: Node
 var grid: TileMapLayer
 var player: Node2D
 var tiles: Dictionary[Vector2i, bool] = {}
+var trader_tiles: Dictionary[Vector2i, bool] = {}
 var revealed: Dictionary[Vector2i, bool] = {}
 var bounds: Rect2i
 var map_image: Image
@@ -89,6 +91,7 @@ func _read_level_tiles() -> void:
 	var previous_grid := grid
 	grid = null
 	tiles.clear()
+	trader_tiles.clear()
 	layer_bounds.clear()
 	bounds = Rect2i()
 	for node in level.find_children("*", "TileMapLayer", true, false):
@@ -103,10 +106,13 @@ func _read_level_tiles() -> void:
 			continue
 		if grid == null:
 			grid = layer
+		var is_trader_floor := layer.is_in_group(&"minimap_trader_floor")
 		for cell in cells:
 			# Layers can be nested or offset. Convert each tile to the minimap grid.
 			var map_cell := _cell_at(layer.to_global(layer.map_to_local(cell)))
 			tiles[map_cell] = tiles.get(map_cell, false) or _is_wall(layer, cell)
+			if is_trader_floor:
+				trader_tiles[map_cell] = true
 			bounds = bounds.merge(Rect2i(map_cell, Vector2i.ONE)) if bounds.has_area() else Rect2i(map_cell, Vector2i.ONE)
 
 	visible = not tiles.is_empty()
@@ -152,6 +158,8 @@ func _reveal_around(center: Vector2i) -> void:
 
 func _paint_cell(cell: Vector2i) -> void:
 	var color := WALL_COLOR if tiles[cell] else FLOOR_COLOR
+	if not tiles[cell] and trader_tiles.has(cell):
+		color = TRADER_FLOOR_COLOR
 	if not revealed.has(cell):
 		color = color.darkened(UNVISITED_BRIGHTNESS)
 	map_image.set_pixelv(cell - bounds.position, color)
@@ -220,6 +228,18 @@ func _draw_map(inner: Rect2, origin: Vector2, tile_size: float, show_enemies: bo
 				_draw_dot(marker, 2.0, CHEST_COLOR)
 	if show_enemies:
 		_draw_enemies(marker_bounds, origin, tile_size)
+	_draw_traders(inner.grow(-6.0), origin, tile_size)
+
+func _draw_traders(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> void:
+	for node in get_tree().get_nodes_in_group(&"minimap_trader"):
+		var trader := node as Node2D
+		if trader == null or not level.is_ancestor_of(trader):
+			continue
+		var marker := (origin + _map_position(trader.global_position) * tile_size).round()
+		if marker_bounds.has_point(marker):
+			draw_rect(Rect2(marker - Vector2(5, 5), Vector2(11, 11)), MARKER_OUTLINE)
+			draw_rect(Rect2(marker + Vector2(-3, -3), Vector2(7, 2)), LABEL_COLOR)
+			draw_rect(Rect2(marker + Vector2(-1, -1), Vector2(3, 5)), LABEL_COLOR)
 
 func _draw_enemies(marker_bounds: Rect2, origin: Vector2, tile_size: float) -> void:
 	for node in get_tree().get_nodes_in_group("enemy"):
