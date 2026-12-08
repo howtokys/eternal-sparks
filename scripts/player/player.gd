@@ -70,6 +70,13 @@ var temp_speed_time_left: float = 0.0
 @onready var shield_timer: Timer = $ShieldTimer
 @onready var gun: Weapon = $Gun
 
+var offhand: Weapon
+var dual_wield_active := false
+var dual_wield_time_left := 0.0
+var dual_wield_cooldown := 0.0
+const DUAL_WIELD_DURATION := 8.0
+const DUAL_WIELD_COOLDOWN := 15.0
+const DUAL_WIELD_MANA_COST := 20.0
 
 func _ready() -> void:
 	$AnimatedSprite2D.set_character_frames(PlayerProfile.equipped_frames())
@@ -139,6 +146,12 @@ func _ready() -> void:
 			reset_physics_interpolation()
 		GlobalData.is_loading_save = false
 	GlobalData.request_save()
+	
+	offhand = gun.duplicate() as Weapon
+	offhand.name = "Offhand"
+	add_child(offhand)
+	offhand.visible = false
+	offhand.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _exit_tree() -> void:
@@ -223,7 +236,16 @@ func _process(delta: float) -> void:
 	if weapon_switch_lockout > 0.0:
 		weapon_switch_lockout = maxf(weapon_switch_lockout - delta, 0.0)
 	gun.trigger_held = weapon_switch_lockout <= 0.0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-
+	if dual_wield_active and is_instance_valid(offhand):
+			dual_wield_time_left -= delta
+			if dual_wield_time_left <= 0.0:
+				_end_dual_wield()
+			else:
+				offhand.trigger_held = gun.trigger_held
+				
+	if dual_wield_cooldown > 0.0:
+		dual_wield_cooldown = maxf(dual_wield_cooldown - delta, 0.0)
+		
 	var regen_time := maxf(delta - mana_regen_delay, 0.0)
 	mana_regen_delay = maxf(mana_regen_delay - delta, 0.0)
 	if regen_time > 0.0 and current_mana < max_mana:
@@ -319,13 +341,19 @@ func _reflect_close_projectiles(center: Vector2, direction: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_Q:
+		_toggle_dual_wield()
+		return
 	if (
 		event is InputEventMouseButton
 		and event.button_index == MOUSE_BUTTON_LEFT
 		and event.pressed
 		and weapon_switch_lockout <= 0.0
 	):
-		gun.trigger_pressed(get_canvas_transform().affine_inverse() * event.position)
+		var aim = get_canvas_transform().affine_inverse() * event.position
+		gun.trigger_pressed(aim)
+		if dual_wield_active and is_instance_valid(offhand):
+			offhand.trigger_pressed(aim)
 		return
 	if event.is_action_pressed("weapon_slot_1"):
 		switch_weapon(0)
@@ -652,3 +680,32 @@ func _update_effective_stats(adjust_current_shield: bool = true) -> void:
 	# Keep the existing shield buff capacity adjustment. A sacrifice alone only clamps.
 	_set_shield(current_shield + bonus_change, maxi(MINIMUM_SHIELD, base_max_shield - shield_sacrifice + shield_bonus))
 	_set_mana(current_mana, maxf(minimum_mana(), base_max_mana - mana_sacrifice))
+
+func _toggle_dual_wield() -> void:
+	if dual_wield_cooldown > 0.0:
+			return
+	if dual_wield_active:
+		_end_dual_wield()
+		return
+	if gun.data == null or not use_mana(DUAL_WIELD_MANA_COST):
+		return
+	dual_wield_active = true
+	dual_wield_time_left = DUAL_WIELD_DURATION
+	offhand.set_weapon_data(gun.data)
+	if offhand.data:
+		offhand.data = offhand.data.duplicate()
+		offhand.data.fire_sound = null
+	offhand.texture = gun.texture
+	offhand.base_position = Vector2(-gun.base_position.x + 5 , gun.base_position.y + 1)
+	offhand.position = offhand.base_position
+	offhand.visible = true
+	offhand.process_mode = Node.PROCESS_MODE_INHERIT
+
+func _end_dual_wield() -> void:
+	dual_wield_active = false
+	dual_wield_time_left = 0.0
+	dual_wield_cooldown = DUAL_WIELD_COOLDOWN
+	if is_instance_valid(offhand):
+		offhand.visible = false
+		offhand.process_mode = Node.PROCESS_MODE_DISABLED
+		offhand.cancel_attack()
