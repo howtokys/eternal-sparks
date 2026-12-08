@@ -59,3 +59,4 @@ func use_item(body: Node2D) -> void:
 			print("Equipped weapon: ", data.item_name)
 			
 	queue_free()
+	GlobalData.request_save()

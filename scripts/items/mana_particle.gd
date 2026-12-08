@@ -34,6 +34,7 @@ func _physics_process(delta: float) -> void:
 		if dist < 8.0:
 			player.restore_mana(mana_amount)
 			queue_free()
+			GlobalData.request_save()
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):

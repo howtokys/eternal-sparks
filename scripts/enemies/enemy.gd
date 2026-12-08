@@ -18,6 +18,7 @@ const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 var player: DungeonPlayer
 var knockback := Vector2.ZERO
 var defeated := false
+var encounter_active := true
 var room_path := ""
 var spawn_path := ""
 var recent_damage := 0
@@ -91,6 +92,8 @@ func animate(motion: StringName) -> void:
 	sprite.play(&"hurt" if hurt_left > 0.0 and motion in [&"idle", &"walk"] else motion)
 
 func presses_player_body(player_shape: CollisionShape2D) -> bool:
+	if not encounter_active:
+		return false
 	var body := $BodyCollisionShape as CollisionShape2D
 	var enemy_box := body.shape as RectangleShape2D
 	var player_box := player_shape.shape as RectangleShape2D
@@ -123,7 +126,7 @@ func _on_hurt_box_area_entered(area: Area2D) -> void:
 	receive_weapon_hit(area.damage, element, area.global_position, push)
 
 func receive_weapon_hit(amount: int, element: String, source: Vector2, push := 0.0) -> void:
-	if defeated or amount <= 0:
+	if defeated or not encounter_active or amount <= 0:
 		return
 	knockback += source.direction_to(global_position) * push
 	take_damage(maxi(1, roundi(amount * weapon_damage_multiplier(element))))
@@ -153,7 +156,7 @@ func _update_weapon_effects(delta: float) -> void:
 	slow_left = move_toward(slow_left, 0.0, delta)
 
 func take_damage(amount: int) -> void:
-	if defeated or amount <= 0:
+	if defeated or not encounter_active or amount <= 0:
 		return
 	hurt_left = 0.12
 	recent_damage += amount

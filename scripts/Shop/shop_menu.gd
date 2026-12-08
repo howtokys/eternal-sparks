@@ -10,6 +10,7 @@ const PACT_COLOR := Color("#ff9eb9")
 
 @export var regular_items: Array[ShopItemData]
 @export var pacts: Array[ShopItemData]
+@export var offer_pacts := true
 
 @onready var regular_tab: Button = %RegularTab
 @onready var mysterious_tab: Button = %MysteriousTab
@@ -36,9 +37,11 @@ var pending_pact: ShopItemData
 var pending_button: Button
 var purchasing: bool = false
 var feedback_tween: Tween
+var limited_offers: Dictionary[ShopItemData, StringName] = {}
 
 
 func _ready() -> void:
+	mysterious_tab.visible = offer_pacts
 	GlobalData.money_changed.connect(_update_balance)
 	_update_balance(GlobalData.money)
 	for button: Button in [regular_tab, mysterious_tab, back_button, cancel_button, confirm_button]:
@@ -174,13 +177,13 @@ func _refresh_offers() -> void:
 	for button in offers:
 		var item := offers[button]
 		button.get_parent().get_parent().visible = item.available_to(player)
-		var reason := item.purchase_error(player)
+		var reason := _offer_error(item, player)
 		var owns_pact := item.is_owned(player)
 		var had_focus := button.has_focus()
 		button.disabled = not reason.is_empty()
 		var action := "Choose" if item.kind == ShopItemData.Kind.PACT else "Buy"
 		if button.disabled:
-			action = "Owned" if owns_pact else "Unavailable"
+			action = "Owned" if owns_pact else ("Sold out" if _is_sold(item) else "Unavailable")
 		button.text = action
 		button.tooltip_text = reason
 		var restriction: Label = button.get_node("../Info/Restriction")
@@ -194,7 +197,7 @@ func _select_offer(item: ShopItemData, button: Button) -> void:
 	if not _can_purchase() or not browsing.visible or not button.is_visible_in_tree():
 		return
 
-	var reason := item.purchase_error(GlobalData.player as DungeonPlayer)
+	var reason := _offer_error(item, GlobalData.player as DungeonPlayer)
 	if not reason.is_empty():
 		_show_feedback(reason, false)
 		_refresh_offers()
@@ -245,6 +248,8 @@ func _can_purchase() -> bool:
 
 
 func _purchase(item: ShopItemData) -> void:
+	if _is_sold(item):
+		return
 	var now := Time.get_ticks_msec()
 	if now - last_purchase_at.get(item, -REPEAT_PURCHASE_DELAY_MS) < REPEAT_PURCHASE_DELAY_MS:
 		_show_feedback("Wait a moment before buying this again.", false)
@@ -253,11 +258,19 @@ func _purchase(item: ShopItemData) -> void:
 	var failure := item.purchase(GlobalData.player as DungeonPlayer)
 	if failure.is_empty():
 		last_purchase_at[item] = now
+		if limited_offers.has(item):
+			GlobalData.mark_shop_stock_sold(limited_offers[item])
 		_show_feedback("%s purchased." % item.display_name(), true)
 	else:
 		_show_feedback(failure, false)
 	purchasing = false
 	_refresh_offers()
+
+func _is_sold(item: ShopItemData) -> bool:
+	return limited_offers.has(item) and GlobalData.is_shop_stock_sold(limited_offers[item])
+
+func _offer_error(item: ShopItemData, player: DungeonPlayer) -> String:
+	return "Sold out." if _is_sold(item) else item.purchase_error(player)
 
 
 func _show_feedback(message: String, success: bool) -> void:

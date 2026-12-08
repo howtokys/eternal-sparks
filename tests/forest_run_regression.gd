@@ -3,6 +3,8 @@ extends SceneTree
 # Run with godot --headless --path . --script tests/forest_run_regression.gd.
 
 const FOREST := "res://scenes/levels/dungeon/main.tscn"
+const PICKUP := "res://scenes/items/pickup.tscn"
+const MENU := "res://scenes/ui/Main-Menu.tscn"
 var failed := false
 var headings := {}
 
@@ -16,6 +18,42 @@ func check(ok: bool, label: String) -> void:
 
 func point_key(point: Vector2) -> Vector2i:
 	return Vector2i((point / 8.0).floor())
+
+func move_player(unit: CharacterBody2D, point: Vector2) -> void:
+	unit.global_position = point
+	unit.reset_physics_interpolation()
+	for i in range(6):
+		await physics_frame
+	await process_frame
+
+func interact() -> void:
+	var event := InputEventAction.new()
+	event.action = &"interact"
+	event.pressed = true
+	root.push_input(event)
+	await process_frame
+	await process_frame
+
+func clear_encounter(room: Node2D) -> void:
+	var enemies := room.get_children().filter(func(n): return n.is_in_group("enemy"))
+	for enemy in enemies.filter(func(n): return n.visible):
+		enemy.take_damage(999)
+	for enemy in enemies.filter(func(n): return not n.defeated):
+		enemy.take_damage(999)
+	await process_frame
+	await process_frame
+
+func atlases_in_use(floor: Node2D) -> Dictionary:
+	var atlases := {}
+	for layer in floor.find_children("*", "TileMapLayer", true, false):
+		var tiles: TileSet = layer.tile_set
+		if tiles == null:
+			continue
+		for index in tiles.get_source_count():
+			var source := tiles.get_source(tiles.get_source_id(index)) as TileSetAtlasSource
+			if source != null and source.texture != null:
+				atlases[source.texture.resource_path.get_file()] = true
+	return atlases
 
 func audit_route(floor: Node2D) -> bool:
 	var tiles := {}
@@ -73,16 +111,21 @@ func run() -> void:
 			check(false, "Seed %s placed its boss room" % seed_value)
 			continue
 		var direction: Vector2 = floor.rooms[1].position - floor.rooms[0].position
+		check(floor.encounters[&"combat_1"].room == floor.rooms[1]
+			and floor.encounters[&"combat_3"].room == floor.rooms[3]
+			and floor.encounters[&"boss"].room == floor.boss_arena, "seed %s assigns stable progression IDs" % seed_value)
 		headings[Vector2i(signf(direction.x),0) if absf(direction.x) > absf(direction.y) else Vector2i(0, signf(direction.y))] = true
 		check(audit_route(floor), "Seed %s has a continuous collision-free route from entrance to boss" % seed_value)
 	check(headings.size() == 4, "tested all four corridor directions")
 	var floor := current_scene as Node2D
 	var unit := state.player as CharacterBody2D
 	var first: Node2D = floor.rooms[1]
-	unit.global_position = first.get_node("Area2D/CollisionShape2D").global_position
-	await physics_frame
-	await physics_frame
-	await process_frame
+	var dormant: Node = floor.encounters[&"combat_1"].enemies[0]
+	var full_health: int = dormant.health_component.current_health
+	dormant.take_damage(999)
+	check(dormant.health_component.current_health == full_health and unit.active_boss() == null,
+		"dormant encounters cannot take damage or be targeted as the active boss")
+	await move_player(unit, first.get_node("Area2D/CollisionShape2D").global_position)
 	var gates := first.get_children().filter(func(n): return n.is_in_group("gate"))
 	var foes := first.get_children().filter(func(n): return n.is_in_group("enemy"))
 	check(gates.all(func(g): return g.is_closed) and foes.any(func(e): return e.visible) and foes.any(func(e): return not e.visible), "entry locks gates and enables only wave one")
@@ -93,19 +136,179 @@ func run() -> void:
 		if not e.defeated:
 			e.take_damage(999)
 	check(gates.all(func(g): return not g.is_closed), "clearing wave two opens the gates")
-	unit.global_position = floor.boss_arena.global_position + Vector2(115, 120)
-	unit.reset_physics_interpolation()
+	await process_frame
+	await process_frame
+	var chest := first.get_node_or_null("Chest") as Node2D
+	check(chest != null and not chest.is_open and floor.encounters[&"combat_1"].phase == floor.Phase.CLEARED,
+		"clearing the first combat room gives an unclaimed chest")
+	if chest != null:
+		await move_player(unit, chest.global_position + Vector2(-18, 0))
+		var is_pickup := func(node): return node.scene_file_path == PICKUP
+		var before_pickups := floor.get_children().filter(is_pickup).size()
+		await interact()
+		check(chest.is_open and floor.encounters[&"combat_1"].phase == floor.Phase.CLAIMED, "opening the chest claims the room reward")
+		var pickups := floor.get_children().filter(is_pickup).size()
+		await interact()
+		check(pickups == before_pickups + 1 and floor.get_children().filter(is_pickup).size() == pickups,
+			"the chest creates exactly one pickup across repeated interactions")
+
+	var shop_room: Node2D = floor.encounters[&"combat_3"].room
+	check(shop_room.get_node_or_null("ForestTrader") == null, "trader stays absent before the encounter clears")
+	await move_player(unit, shop_room.get_node("Area2D/CollisionShape2D").global_position)
+	await clear_encounter(shop_room)
+	var trader := shop_room.get_node_or_null("ForestTrader") as Node2D
+	check(trader != null, "third room clear unlocks the Forest Trader")
+	if trader != null:
+		await move_player(unit, trader.global_position + Vector2(0, 8))
+		var before_shop := unit.global_position
+		await interact()
+		check(paused and is_instance_valid(floor.shop_menu) and floor.shop_menu.visible, "trader opens the existing shop panel")
+		if is_instance_valid(floor.shop_menu):
+			unit.health_component.take_damage(2)
+			state.add_money(75)
+			var before_balance: int = state.money
+			var before_health: int = unit.health_component.current_health
+			var potion: Resource = floor.shop_menu.regular_items[0]
+			for button in floor.shop_menu.offers:
+				if floor.shop_menu.offers[button] == potion:
+					button.pressed.emit()
+					break
+			check(state.money == before_balance - potion.price() and unit.health_component.current_health > before_health,
+				"the Forest Trader purchase spends coins and restores health")
+			for button in floor.shop_menu.offers:
+				if floor.shop_menu.offers[button].weapon != null:
+					button.pressed.emit()
+					check(button.disabled and button.text == "Sold out", "buying the trader's weapon marks it sold out")
+					break
+			floor.shop_menu.request_back()
+			check(not paused and current_scene == floor and unit.global_position.is_equal_approx(before_shop)
+				and floor.encounters[&"combat_1"].phase == floor.Phase.CLAIMED and is_instance_valid(chest) and chest.is_open,
+				"closing the shop preserves the floor, player position, and opened reward chest")
+
+	if floor.encounters.has(&"branch"):
+		var branch: Node2D = floor.encounters[&"branch"].room
+		await move_player(unit, branch.get_node("Area2D/CollisionShape2D").global_position)
+		await clear_encounter(branch)
+		var picker := floor.get_node_or_null("LevelUI/PauseLayer/BuffSelection") as Control
+		check(picker != null and picker.dungeon_reward and paused, "optional branch clear opens a dungeon-owned buff choice")
+		if is_instance_valid(picker):
+			picker.select_buff(picker.choices[0])
+			await picker.tree_exited
+			check(floor.encounters[&"branch"].phase == floor.Phase.CLAIMED and state.clear_rewards.is_empty(),
+				"choosing the buff claims only that room's reward")
+
+	var saved_seed: int = state.forest_seed
+	var layout: Array = floor.rooms.map(func(room): return [room.scene_file_path, room.position])
+	var saved_shop_position: Vector2 = trader.global_position + Vector2(0, 8)
+	await move_player(unit, saved_shop_position)
+	unit.health_component.take_damage(1)
+	state.save_game()
+	var saved_balance: int = state.money
+	var saved_health: int = unit.health_component.current_health
+	var saved_buffs: Array = unit.buff_manager.capture_run_buffs()
+	var checkpoint := FileAccess.get_file_as_string(state.save_path)
+	var second: Node2D = floor.encounters[&"combat_2"].room
+	await move_player(unit, second.get_node("Area2D/CollisionShape2D").global_position)
+	check(floor.encounters[&"combat_2"].phase == floor.Phase.FIGHTING, "entered an unfinished fight before quitting")
+	state.add_money(333)
+	state.save_game()
+	check(FileAccess.get_file_as_string(state.save_path) == checkpoint, "quitting during combat preserves the previous safe checkpoint")
+
+	change_scene_to_file(MENU)
+	await scene_changed
+	state.start_new_run()
+	current_scene.continue_button.pressed.emit()
+	await scene_changed
+	floor = current_scene as Node2D
+	unit = state.player as CharacterBody2D
 	for i in range(6):
 		await physics_frame
-	await process_frame
-	var boss: CharacterBody2D = floor.boss_arena.get_node("DarkKnight")
-	var bar := floor.get_node("%BossHealth") as ProgressBar
-	check(bar.is_visible_in_tree() and boss.visible, "arena entry activates the Dark Knight and its health bar")
-	boss.take_damage(3)
-	check(bar.value == boss.health_component.current_health, "boss bar updates from damage")
-	boss.take_damage(999)
-	await scene_changed
-	check(current_scene.scene_file_path.ends_with("forest_victory.tscn") and not FileAccess.file_exists(state.save_path), "boss death opens victory and retires the checkpoint")
+	check(state.forest_seed == saved_seed and floor.rooms.map(func(room): return [room.scene_file_path, room.position]) == layout,
+		"Continue rebuilds the same seed and room layout from disk")
+	check(unit.global_position.distance_to(saved_shop_position) < 2.0 and state.money == saved_balance
+		and unit.health_component.current_health == saved_health and unit.buff_manager.capture_run_buffs() == saved_buffs
+		and unit.weapon_slots[1] != null and unit.weapon_slots[1].id == "shotgun",
+		"Continue restores safe position, coins, health, buffs, and the purchased weapon")
+	var restored_chest: Node = floor.encounters[&"combat_1"].room.get_node_or_null("Chest")
+	check(is_instance_valid(restored_chest) and restored_chest.is_open
+		and floor.encounters[&"combat_1"].phase == floor.Phase.CLAIMED
+		and floor.encounters[&"combat_1"].enemies.is_empty()
+		and floor.get_children().filter(func(node): return node.scene_file_path == PICKUP).size() == 1
+		and floor.encounters[&"combat_2"].phase == floor.Phase.UNENTERED,
+		"Continue restores cleared rooms, the opened chest and its one uncollected weapon")
+	await interact()
+	var sold_out := false
+	if is_instance_valid(floor.shop_menu):
+		for button in floor.shop_menu.offers:
+			if floor.shop_menu.offers[button].weapon != null:
+				sold_out = button.disabled and button.text == "Sold out"
+				break
+		floor.shop_menu.request_back()
+	check(sold_out, "Continue preserves sold-out trader stock")
+
+	for number in range(1, 4):
+		var expected_name: String = ["Dark Knight", "Goblin Giant", "Zombie Man"][number - 1]
+		var atlases := atlases_in_use(floor)
+		var ice := atlases.has("Ice_tileset.png")
+		var forest := atlases.has("Forest_titlesset.png")
+		check((number != 1) == ice and (number != 2) == forest, "floor %d applies its configured tilesets" % number)
+		check(floor.config.enemy_counts.size() == (3 if number == 1 else 4)
+			and floor.encounters.has(&"branch") == (number != 3), "floor %d has its configured combat route" % number)
+		if number > 1:
+			check(audit_route(floor), "floor %d has a collision-free route to the boss" % number)
+
+		await move_player(unit, floor.boss_arena.global_position + Vector2(115, 120))
+		var boss: CharacterBody2D = floor.floor_boss
+		var bar := floor.get_node("%BossHealth") as ProgressBar
+		check(bar.is_visible_in_tree() and boss.visible and boss.boss_name == expected_name,
+			"floor %d activates %s and its health bar" % [number, expected_name])
+		boss.take_damage(3)
+		check(bar.value == boss.health_component.current_health, "boss bar updates from damage")
+		unit.health_component.current_health = 3
+		unit.life_progress = 0.0
+		unit._set_mana(10.0, unit.max_mana)
+		unit._set_shield(1, unit.max_shield)
+		boss.take_damage(999)
+		if number < 3:
+			var picker: Control
+			for i in range(75):
+				await process_frame
+				picker = floor.get_node_or_null("LevelUI/PauseLayer/BuffSelection")
+				if picker != null:
+					break
+			check(is_instance_valid(picker) and paused, "floor %d boss offers a buff before descending" % number)
+			if not is_instance_valid(picker):
+				quit(1)
+				return
+			picker.select_buff(picker.choices[0])
+			var buffs: Array = unit.buff_manager.capture_run_buffs()
+			var coins: int = state.money
+			await scene_changed
+			floor = current_scene as Node2D
+			unit = state.player as CharacterBody2D
+			check(floor.floor_number == number + 1 and unit.health_component.current_health == 3
+				and unit.current_shield == unit.max_shield and unit.current_mana == unit.max_mana
+				and unit.weapon_slots[1].id == "shotgun" and unit.buff_manager.capture_run_buffs() == buffs
+				and state.money == coins and state.is_shop_stock_sold(&"forest.1.shotgun"),
+				"descent preserves the build and refills only shield and mana")
+			for i in range(3):
+				await process_frame
+			var descent_layout: Array = floor.rooms.map(func(room): return [room.scene_file_path, room.position])
+			change_scene_to_file(MENU)
+			await scene_changed
+			state.start_new_run()
+			current_scene.continue_button.pressed.emit()
+			await scene_changed
+			floor = current_scene as Node2D
+			unit = state.player as CharacterBody2D
+			check(floor.floor_number == number + 1 and floor.rooms.map(func(room): return [room.scene_file_path, room.position]) == descent_layout
+				and unit.weapon_slots[1].id == "shotgun", "Continue restores the next floor and its layout")
+			for i in range(3):
+				await physics_frame
+		else:
+			await scene_changed
+			check(current_scene.scene_file_path.ends_with("forest_victory.tscn") and not FileAccess.file_exists(state.save_path),
+				"third boss opens final victory and retires the checkpoint")
 	current_scene.get_node("%Restart").pressed.emit()
 	await scene_changed
 	check(current_scene.scene_file_path == FOREST and not state.starting_buff_chosen and paused, "Run Again starts a new Forest run with the starter picker")

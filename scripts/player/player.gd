@@ -390,6 +390,8 @@ func tick_run_buffs(delta: float) -> void:
 
 func active_boss() -> Node2D:
 	for boss in get_tree().get_nodes_in_group("boss"):
+		if boss is DungeonEnemy and (not boss.encounter_active or boss.defeated):
+			continue
 		if boss is Node2D and not boss.is_queued_for_deletion():
 			return boss
 	return null

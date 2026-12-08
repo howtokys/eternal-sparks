@@ -1,18 +1,22 @@
 extends Control
 
+signal choice_committed
+
 const CARD := preload("res://scenes/ui/buff_choice_card.tscn")
 
 # The room-clear flow supplies its roll. Starting selections roll on entry.
 var clear_options: Array[BuffData] = []
 var choices: Array[BuffData] = []
 var selection_made := false
+var dungeon_reward := false
+var reward_title := "Choose a room-clear buff"
 
 @onready var cards: HBoxContainer = %Cards
 @onready var manager: BuffManager = GlobalData.player.buff_manager
 @onready var click_sfx: AudioStreamPlayer = $Click
 
 func _ready() -> void:
-	if clear_options.is_empty():
+	if clear_options.is_empty() and not dungeon_reward:
 		if GlobalData.starting_buff_chosen:
 			hide()
 			queue_free()
@@ -20,7 +24,7 @@ func _ready() -> void:
 		add_to_group(&"starting_buff_picker")
 		choices = manager.clear_choices()
 	else:
-		%Title.text = "Choose a room-clear buff"
+		%Title.text = reward_title
 		choices = clear_options
 
 	if choices.is_empty():
@@ -69,6 +73,9 @@ func select_buff(buff: BuffData) -> void:
 	queue_free()
 
 func _record_choice() -> void:
+	if dungeon_reward:
+		choice_committed.emit()
+		return
 	if clear_options.is_empty():
 		GlobalData.starting_buff_chosen = true
 	else:

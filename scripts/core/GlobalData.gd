@@ -43,7 +43,8 @@ var run_finished: bool = false
 var save_pending: bool = false
 var money: int = 0
 var forest_seed: int = 0
-var forest_checkpoint_state := -1
+var forest_progress: Dictionary = {}
+var dungeon_floor := 1
 var finished_in_forest := false
 
 func finish_run(victory := false) -> void:
@@ -79,7 +80,8 @@ func start_new_run() -> void:
 	return_spawn_id = ""
 	starting_buff_chosen = false
 	forest_seed = 0
-	forest_checkpoint_state = -1
+	forest_progress.clear()
+	dungeon_floor = 1
 	finished_in_forest = false
 	run_player_state.clear()
 	sold_shop_stock.clear()
@@ -204,7 +206,7 @@ func request_save() -> void:
 	save_game.call_deferred()
 
 
-func save_game() -> void:
+func save_game(next_floor := 0) -> void:
 	save_pending = false
 	if run_finished or not is_instance_valid(player) or player.is_queued_for_deletion():
 		return
@@ -212,12 +214,13 @@ func save_game() -> void:
 	if scene == null or scene.scene_file_path.is_empty() or scene.is_in_group("practice_room"):
 		return
 	var forest := scene.is_in_group("forest_run")
-	# The first version checkpoints at the entrance, then replaces it after the starter choice.
-	if forest and forest_checkpoint_state == int(starting_buff_chosen):
+	if forest and next_floor == 0 and not scene.can_checkpoint():
 		return
+	if forest:
+		forest_progress = {"floor": next_floor, "arrival": true} if next_floor > 0 else scene.capture_progress()
 
 	saved_position = player.global_position
-	has_saved_position = true
+	has_saved_position = next_floor == 0
 	saved_scene_path = scene.scene_file_path
 	run_player_state = player.capture_run_state()
 	var data := run_player_state.duplicate()
@@ -233,7 +236,11 @@ func save_game() -> void:
 		"clear_rewards": clear_rewards,
 		"defeated_enemies": defeated_enemies,
 		"forest_seed": forest_seed,
+		"forest_progress": forest_progress if forest else {},
 	})
+	if not has_saved_position:
+		data.erase("pos_x")
+		data.erase("pos_y")
 
 	var temporary_path := save_path + ".tmp"
 	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
@@ -250,8 +257,6 @@ func save_game() -> void:
 	var rename_error := DirAccess.rename_absolute(temporary_path, save_path)
 	if rename_error != OK:
 		push_warning("Could not replace run checkpoint: %s" % error_string(rename_error))
-	elif forest:
-		forest_checkpoint_state = int(starting_buff_chosen)
 
 
 func load_save_data() -> bool:
@@ -276,7 +281,9 @@ func load_save_data() -> bool:
 	starting_buff_chosen = data.get("starting_buff_chosen", false) == true
 	var saved_seed: Variant = data.get("forest_seed", 0)
 	forest_seed = int(saved_seed) if saved_seed is int or saved_seed is float else 0
-	forest_checkpoint_state = int(starting_buff_chosen) if forest_seed > 0 else -1
+	var saved_progress: Variant = data.get("forest_progress")
+	forest_progress = saved_progress if saved_progress is Dictionary else {}
+	dungeon_floor = clampi(int(read_number(forest_progress, "floor", 1)), 1, 3)
 	run_player_state = data
 	clear_rewards = _resolve_saved_rooms(data.get("clear_rewards"))
 	defeated_enemies = _resolve_saved_rooms(data.get("defeated_enemies"))

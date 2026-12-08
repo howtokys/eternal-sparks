@@ -10,14 +10,39 @@ extends Node2D
 @export var gate_vertical: PackedScene
 @export var wall_horizontal: PackedScene
 @export var wall_vertical: PackedScene
-@export var enemy_scene: PackedScene
-@export var additional_enemy_scenes: Array[PackedScene]
-@export var boss_room: PackedScene
+@export var arena_scene: PackedScene
 
-const STARTER_CHEST := preload("res://scenes/props/chest.tscn")
+const CHEST := preload("res://scenes/props/chest.tscn")
+const BLUE_CHEST := preload("res://sprites/chests/Blue_Chest.png")
+const GOLD_CHEST := preload("res://sprites/chests/Golden_Chest.png")
+const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
+const BUFF_PICKER := preload("res://scenes/ui/BuffSelection.tscn")
+const TRADER := preload("res://scenes/shop/forest_trader.tscn")
+const SHOP := preload("res://scenes/ui/shop_menu.tscn")
 const LEVEL_UI := preload("res://scenes/ui/combat_level_ui.tscn")
 const STARTER_WEAPON := preload("res://scripts/weapons/data/spear.tres")
-const COMBAT_ROOM_COUNT := 3
+const CHECKPOINT := preload("res://scripts/levels/forest_checkpoint.gd")
+const FLOOR_CONFIGS := [
+	preload("res://resources/floors/forest.tres"),
+	preload("res://resources/floors/ice.tres"),
+	preload("res://resources/floors/ruins.tres"),
+]
+const FOREST_ATLAS := preload("res://sprites/tilesets/Forest_titlesset.png")
+const ICE_ATLAS := preload("res://sprites/tilesets/Ice_tileset.png")
+
+enum Phase { UNENTERED, FIGHTING, CLEARED, CLAIMED }
+enum Reward { STARTER, BLUE_CHEST, BROWN_CHEST, SHOP, BUFF, BOSS, GOLD_CHEST }
+
+class RoomProgress:
+	var room: Node2D
+	var phase := Phase.UNENTERED
+	var reward: Reward
+	var gates: Array[Node]
+	var enemies: Array[Node]
+	var first_wave_left := 0
+	var remaining := 0
+	var split := 0
+	var reward_position := Vector2.INF
 
 
 var rooms: Array[Node2D] = []
@@ -25,55 +50,190 @@ var used_exits: Dictionary = {}
 var used_room_scenes: Array[PackedScene] = []
 var rng := RandomNumberGenerator.new()
 var boss_arena: Node2D
+var floor_boss: DungeonBoss
+var encounters: Dictionary[StringName, RoomProgress] = {}
+var shop_menu: Control
+var crate_paths: Array[NodePath]
+var checkpoint_ready := false
+var floor_number: int
+var config: DungeonFloor
+var approach_corridors: Dictionary[Node2D, Node2D] = {}
+var iced_tilesets: Dictionary[TileSet, TileSet] = {}
 
 func _ready() -> void:
 	if GlobalData.forest_seed == 0:
 		GlobalData.forest_seed = maxi(1, randi())
-	rng.seed = GlobalData.forest_seed
-	# Generated checkpoints resume at the entrance. Old saves may contain mid-floor coordinates.
-	GlobalData.has_saved_position = false
+	floor_number = GlobalData.dungeon_floor
+	config = FLOOR_CONFIGS[floor_number - 1]
+	rng.seed = GlobalData.forest_seed ^ ((floor_number - 1) * 100003)
+	var progress: Dictionary = GlobalData.forest_progress if GlobalData.is_loading_save else {}
+	if progress.get("floor") != floor_number:
+		# Entrance-only checkpoints from the previous milestone keep their old behavior.
+		progress = {}
+		GlobalData.has_saved_position = false
+	var arriving: bool = progress.get("arrival") == true
 	generate()
+	if not is_instance_valid(floor_boss):
+		return
+	%ForestObjective.text = "%d/%d %s  •  Defeat %s" % [floor_number, FLOOR_CONFIGS.size(), config.title, floor_boss.boss_name]
+	if arriving:
+		var player := GlobalData.player as DungeonPlayer
+		player.restore_shield(player.max_shield)
+		player.restore_mana(player.max_mana)
+	for crate in get_tree().get_nodes_in_group("crate"):
+		if is_ancestor_of(crate):
+			crate_paths.append(get_path_to(crate))
+	_restore_progress(progress)
+	setup_room_gates()
 	add_child(LEVEL_UI.instantiate())
+	for state in encounters.values():
+		if state.reward != Reward.STARTER and state.phase >= Phase.CLEARED:
+			_offer_reward.call_deferred(state)
+	_enable_checkpoint.call_deferred()
+
+func _enable_checkpoint() -> void:
+	checkpoint_ready = true
+	GlobalData.request_save()
 
 func generate() -> void:
 	var start := start_room.instantiate() as Node2D
 	add_child(start)
 	rooms.append(start)
+	_register_room(&"entrance", start, Reward.STARTER)
 
 	# Reserve a straight backbone along one random compass direction.
-	# Every Forest template has a door on each side, keeping the boss reachable.
+	# Every room template has a door on each side, keeping the boss reachable.
 	var exits := get_free_exits(start)
 	var heading := exits[rng.randi_range(0, exits.size() - 1)].name
 	var previous := start
-	for index in COMBAT_ROOM_COUNT:
+	for index in config.enemy_counts.size():
 		var room := spawn_corridor_and_room(previous, previous.get_node(NodePath(heading)))
 		if room == null:
-			push_error("Could not place a required Forest room.")
+			push_error("Could not place a required dungeon room.")
 			return
-		spawn_enemies_in_room(room, index + 3)
+		var roster := config.opening_enemies if index == 0 else config.enemies
+		spawn_enemies_in_room(room, config.enemy_counts[index], roster)
+		_register_room(StringName("combat_%d" % (index + 1)), room, _combat_reward(index))
 		previous = room
 
-	boss_arena = spawn_corridor_and_room(previous, previous.get_node(NodePath(heading)), boss_room)
+	boss_arena = spawn_corridor_and_room(previous, previous.get_node(NodePath(heading)), arena_scene)
 	if boss_arena == null:
-		push_error("Could not place the Dark Knight arena.")
+		push_error("Could not place the boss arena.")
 		return
+
+	floor_boss = config.boss.instantiate() as DungeonBoss
+	var marker := boss_arena.get_node("BossSpawn") as Marker2D
+	floor_boss.position = marker.position
+	boss_arena.add_child(floor_boss)
+	_register_room(&"boss", boss_arena, Reward.BOSS)
 
 	# Optional combat uses a free exit after the required path is in place.
 	var side_exits := get_free_exits(rooms[2])
-	while not side_exits.is_empty():
+	while config.branch_count > 0 and not side_exits.is_empty():
 		var exit: Node2D = side_exits.pop_at(rng.randi_range(0, side_exits.size() - 1))
 		var branch := spawn_corridor_and_room(rooms[2], exit)
 		if branch != null:
-			spawn_enemies_in_room(branch, 4)
+			spawn_enemies_in_room(branch, config.branch_count, config.enemies)
+			_register_room(&"branch", branch, Reward.BUFF)
 			break
 	for room in rooms:
 		fill_unused_exits(room)
-	setup_room_gates()
+	_apply_floor_tiles()
 
-	var chest := STARTER_CHEST.instantiate() as Node2D
-	chest.position = Vector2(168, 116)
-	chest.drop = ItemData.from_weapon(STARTER_WEAPON)
-	start.add_child(chest)
+	var entrance := encounters[&"entrance"]
+	if floor_number == 1:
+		entrance.phase = Phase.CLEARED
+		_add_chest(entrance, Vector2(168, 116), LOOT.Tier.BROWN, STARTER_WEAPON)
+
+func _combat_reward(index: int) -> Reward:
+	if index == config.enemy_counts.size() - 1:
+		return Reward.SHOP
+	if index == 0:
+		return Reward.BLUE_CHEST
+	if index == 2:
+		return Reward.GOLD_CHEST if config.gold_reward else Reward.BLUE_CHEST
+	return Reward.BROWN_CHEST
+
+func _apply_floor_tiles() -> void:
+	for index in rooms.size():
+		var room := rooms[index]
+		if config.tiles == DungeonFloor.Tiles.ICE or (config.tiles == DungeonFloor.Tiles.MIXED and (index % 2 == 1 or room == boss_arena)):
+			_ice_tiles(room)
+			if approach_corridors.has(room):
+				_ice_tiles(approach_corridors[room])
+
+func _ice_tiles(section: Node2D) -> void:
+	for layer in section.find_children("*", "TileMapLayer", true, false):
+		var tiles: TileSet = layer.tile_set
+		if tiles == null:
+			continue
+		if not iced_tilesets.has(tiles):
+			var themed := tiles.duplicate(true) as TileSet
+			for index in themed.get_source_count():
+				var source := themed.get_source(themed.get_source_id(index)) as TileSetAtlasSource
+				if source != null and source.texture == FOREST_ATLAS:
+					source.texture = ICE_ATLAS
+			iced_tilesets[tiles] = themed
+		layer.tile_set = iced_tilesets[tiles]
+
+func can_checkpoint() -> bool:
+	if not checkpoint_ready:
+		return false
+	for state in encounters.values():
+		if state.phase == Phase.FIGHTING or (state.reward == Reward.BOSS and state.phase >= Phase.CLEARED):
+			return false
+	return true
+
+func capture_progress() -> Dictionary:
+	var progress := {}
+	for id in encounters:
+		var state := encounters[id]
+		if state.phase >= Phase.CLEARED:
+			var record := {"phase": state.phase}
+			if state.reward_position.is_finite():
+				record.position = CHECKPOINT.pack_point(state.reward_position)
+			progress[String(id)] = record
+	var broken: Array[String] = []
+	for path in crate_paths:
+		var crate := get_node_or_null(path)
+		if crate == null or crate.is_queued_for_deletion() or crate.is_broken:
+			broken.append(String(path))
+	return {
+		"floor": floor_number,
+		"rooms": progress,
+		"broken_crates": broken,
+		"drops": CHECKPOINT.capture_drops(self),
+	}
+
+func _restore_progress(progress: Dictionary) -> void:
+	var saved_rooms: Variant = progress.get("rooms", {})
+	if saved_rooms is Dictionary:
+		for id in encounters:
+			var state := encounters[id]
+			var saved: Variant = saved_rooms.get(String(id))
+			if not saved is Dictionary or state.reward == Reward.BOSS:
+				continue
+			var saved_phase := int(GlobalData.read_number(saved, "phase", -1))
+			if saved_phase not in [Phase.CLEARED, Phase.CLAIMED]:
+				continue
+			state.phase = Phase.CLAIMED if saved_phase == Phase.CLAIMED else Phase.CLEARED
+			var point := CHECKPOINT.unpack_point(saved.get("position"))
+			if point.is_finite():
+				state.reward_position = point
+			if state.reward == Reward.STARTER and state.phase == Phase.CLAIMED:
+				state.room.get_node("Chest").restore_open()
+	var broken: Variant = progress.get("broken_crates", [])
+	if broken is Array:
+		for path in crate_paths:
+			if broken.has(String(path)):
+				get_node(path).free()
+	CHECKPOINT.restore_drops(self, progress.get("drops", []))
+
+func _register_room(id: StringName, room: Node2D, reward: Reward) -> void:
+	var state := RoomProgress.new()
+	state.room = room
+	state.reward = reward
+	encounters[id] = state
 
 func spawn_corridor_and_room(parent_room: Node2D, exit: Node2D, fixed_scene: PackedScene = null) -> Node2D:
 
@@ -151,6 +311,7 @@ func spawn_corridor_and_room(parent_room: Node2D, exit: Node2D, fixed_scene: Pac
 	used_exits[exit] = true
 	used_exits[room_exit] = true
 	rooms.append(new_room)
+	approach_corridors[new_room] = corridor
 	
 	if exit.name == "ExitNorth":
 		var base_z = parent_room.z_index - 1
@@ -298,50 +459,170 @@ func overlaps_existing(rect: Rect2) -> bool:
 	return false
 
 func setup_room_gates() -> void:
-	for room in rooms:
-		var area := room.get_node_or_null("Area2D") as Area2D
+	for id in encounters:
+		var state := encounters[id]
+		var area := state.room.get_node_or_null("Area2D") as Area2D
 		if area == null:
 			continue
-		var gates := room.get_children().filter(func(node): return node.is_in_group("gate"))
-		var enemies := room.get_children().filter(func(node): return node.is_in_group("enemy"))
-		for gate in gates:
-			gate.set_closed(false)
-		if enemies.is_empty():
+		state.gates = state.room.get_children().filter(func(node): return node.is_in_group("gate"))
+		state.enemies = state.room.get_children().filter(func(node): return node.is_in_group("enemy"))
+		if state.phase >= Phase.CLEARED:
+			for enemy in state.enemies:
+				enemy.free()
+			state.enemies.clear()
 			continue
-
-		# Waves stay dormant until the player is across the threshold.
-		for enemy in enemies:
+		if state.enemies.is_empty():
+			continue
+		state.remaining = state.enemies.size()
+		state.split = ceili(state.remaining * 0.5)
+		state.first_wave_left = state.split
+		for enemy in state.enemies:
+			enemy.encounter_active = false
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
 			enemy.hide()
-		var split := ceili(enemies.size() * 0.5)
-		var encounter := {"started": false, "first_left": split, "remaining": enemies.size()}
-		area.body_entered.connect(func(body):
-			if not body.is_in_group("player") or encounter.started:
+		area.body_entered.connect(_enter_encounter.bind(id))
+		for index in state.enemies.size():
+			var enemy := state.enemies[index] as DungeonEnemy
+			enemy.health_component.died.connect(_enemy_died.bind(id, index, enemy), CONNECT_ONE_SHOT)
+
+func _enter_encounter(body: Node2D, id: StringName) -> void:
+	var state := encounters[id]
+	if not body.is_in_group("player") or state.phase != Phase.UNENTERED:
+		return
+	state.phase = Phase.FIGHTING
+	for gate in state.gates:
+		gate.set_closed(true)
+	_show_wave(state.enemies.slice(0, state.split))
+	if state.reward == Reward.BOSS:
+		_show_boss_health(state.enemies[0])
+
+func _enemy_died(id: StringName, index: int, enemy: DungeonEnemy) -> void:
+	var state := encounters[id]
+	if state.phase != Phase.FIGHTING:
+		return
+	state.remaining -= 1
+	if index < state.split:
+		state.first_wave_left -= 1
+		if state.first_wave_left == 0:
+			_show_wave(state.enemies.slice(state.split))
+	if state.remaining != 0:
+		return
+	state.phase = Phase.CLEARED
+	for gate in state.gates:
+		gate.set_closed(false)
+	if state.reward == Reward.BOSS:
+		_claim_reward(state)
+		_win_after_boss(enemy)
+	else:
+		_offer_reward.call_deferred(state)
+
+func _claim_reward(state: RoomProgress) -> void:
+	if state.phase == Phase.CLEARED:
+		state.phase = Phase.CLAIMED
+		GlobalData.request_save()
+
+func _offer_reward(state: RoomProgress) -> void:
+	if state.phase < Phase.CLEARED or GlobalData.run_finished:
+		return
+	match state.reward:
+		Reward.BLUE_CHEST, Reward.BROWN_CHEST, Reward.GOLD_CHEST:
+			var tier := LOOT.Tier.BROWN
+			if state.reward == Reward.BLUE_CHEST:
+				tier = LOOT.Tier.BLUE
+			elif state.reward == Reward.GOLD_CHEST:
+				tier = LOOT.Tier.GOLD
+			var point := _saved_reward_position(state)
+			var pool: Array = LOOT.POOLS[tier]
+			var reward_rng := RandomNumberGenerator.new()
+			reward_rng.seed = rng.seed ^ (int(state.reward) * 100003)
+			var weapon: WeaponData = pool[reward_rng.randi_range(0, pool.size() - 1)]
+			_add_chest(state, point, tier, weapon)
+		Reward.SHOP:
+			var trader := TRADER.instantiate() as Area2D
+			trader.title = "%s Trader" % config.title
+			trader.position = _saved_reward_position(state)
+			trader.shop_requested.connect(_open_shop.bind(state))
+			state.room.add_child(trader)
+		Reward.BUFF:
+			if state.phase == Phase.CLAIMED:
 				return
-			encounter.started = true
-			for gate in gates:
-				gate.set_closed(true)
-			_show_wave(enemies.slice(0, split))
-			if room == boss_arena:
-				_show_boss_health(enemies[0])
-		)
-		for index in enemies.size():
-			var enemy := enemies[index] as DungeonEnemy
-			enemy.health_component.died.connect(func():
-				encounter.remaining -= 1
-				if index < split:
-					encounter.first_left -= 1
-					if encounter.first_left == 0:
-						_show_wave(enemies.slice(split))
-				if encounter.remaining == 0:
-					for gate in gates:
-						gate.set_closed(false)
-					if room == boss_arena:
-						_win_after_boss(enemy)
-			, CONNECT_ONE_SHOT)
+			var player := GlobalData.player as DungeonPlayer
+			var choices := player.buff_manager.clear_choices()
+			if choices.is_empty():
+				_claim_reward(state)
+				return
+			var picker := BUFF_PICKER.instantiate() as Control
+			picker.dungeon_reward = true
+			picker.clear_options = choices
+			picker.choice_committed.connect(_claim_reward.bind(state), CONNECT_ONE_SHOT)
+			$LevelUI/PauseLayer.add_child(picker)
+	GlobalData.request_save()
+
+func _add_chest(state: RoomProgress, point: Vector2, tier: int, weapon: WeaponData) -> void:
+	var chest := CHEST.instantiate() as Node2D
+	chest.position = point
+	chest.loot_tier = tier
+	chest.drop = ItemData.from_weapon(weapon)
+	if tier == LOOT.Tier.BLUE:
+		chest.closed_texture = BLUE_CHEST
+	elif tier == LOOT.Tier.GOLD:
+		chest.closed_texture = GOLD_CHEST
+	chest.opened.connect(_claim_reward.bind(state), CONNECT_ONE_SHOT)
+	state.room.add_child(chest)
+	state.reward_position = point
+	if state.phase == Phase.CLAIMED:
+		chest.restore_open()
+
+func _saved_reward_position(state: RoomProgress) -> Vector2:
+	if not state.reward_position.is_finite():
+		state.reward_position = _reward_position(state.room)
+	return state.reward_position
+
+func _reward_position(room: Node2D) -> Vector2:
+	var interior := get_bounds_rect(room).grow(-24.0)
+	var center := interior.get_center()
+	var ground: Array[Vector2] = []
+	for layer in room.get_children():
+		if layer is TileMapLayer and layer.name.to_lower() == "floor":
+			for cell in layer.get_used_cells():
+				var point: Vector2 = layer.to_global(layer.map_to_local(cell))
+				if interior.has_point(point):
+					ground.append(point)
+	ground.sort_custom(func(a, b): return center.distance_squared_to(a) < center.distance_squared_to(b))
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(28, 36)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 3
+	var space := get_world_2d().direct_space_state
+	for point in ground:
+		query.transform.origin = point + Vector2(0, 7)
+		if space.intersect_shape(query, 1).is_empty():
+			return room.to_local(point)
+	return room.to_local(center)
+
+func _open_shop(state: RoomProgress) -> void:
+	if get_tree().paused or GlobalData.run_finished:
+		return
+	if not is_instance_valid(shop_menu):
+		shop_menu = SHOP.instantiate()
+		var weapon := config.shop_weapon
+		shop_menu.regular_items.append(weapon)
+		shop_menu.limited_offers[weapon] = StringName("forest.%d.%s" % [floor_number, weapon.weapon.id])
+		shop_menu.offer_pacts = false
+		shop_menu.back_requested.connect(_close_shop)
+		$LevelUI/PauseLayer.add_child(shop_menu)
+	_claim_reward(state)
+	get_tree().paused = true
+	shop_menu.open()
+
+func _close_shop() -> void:
+	shop_menu.hide()
+	get_tree().paused = false
 
 func _show_wave(wave: Array) -> void:
 	for enemy in wave:
+		enemy.encounter_active = true
 		enemy.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
 		enemy.show()
 
@@ -356,14 +637,31 @@ func _show_boss_health(boss: DungeonBoss) -> void:
 func _win_after_boss(boss: DungeonEnemy) -> void:
 	%BossHUD.hide()
 	await boss.tree_exited
-	if is_inside_tree() and get_tree().current_scene == self:
+	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
+		return
+	if floor_number == FLOOR_CONFIGS.size():
 		GlobalData.finish_run(true)
+		return
 
-func spawn_enemies_in_room(room: Node2D, count: int) -> void:
+	var player := GlobalData.player as DungeonPlayer
+	var choices := player.buff_manager.clear_choices()
+	if not choices.is_empty():
+		var picker := BUFF_PICKER.instantiate() as Control
+		picker.dungeon_reward = true
+		picker.reward_title = "%s cleared • Choose a buff" % config.title
+		picker.clear_options = choices
+		$LevelUI/PauseLayer.add_child(picker)
+		await picker.tree_exited
+	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
+		return
+	var next_floor := floor_number + 1
+	GlobalData.save_game(next_floor)
+	GlobalData.dungeon_floor = next_floor
+	GlobalData.is_loading_save = true
+	get_tree().reload_current_scene.call_deferred()
+
+func spawn_enemies_in_room(room: Node2D, count: int, roster: Array[PackedScene]) -> void:
 	var markers := room.get_node("SpawnSpot").get_children()
-	var roster: Array[PackedScene] = [enemy_scene]
-	var extras := additional_enemy_scenes.slice(0, 1) if count == 3 else additional_enemy_scenes
-	roster.append_array(extras)
 	for index in mini(count, markers.size()):
 		var marker: Node2D = markers.pop_at(rng.randi_range(0, markers.size() - 1))
 		var enemy := roster[index % roster.size()].instantiate() as Node2D

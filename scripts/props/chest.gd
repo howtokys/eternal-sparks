@@ -1,5 +1,7 @@
 extends StaticBody2D
 
+signal opened
+
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var glow: Sprite2D = $Glow
 @onready var opening_sparks: Sprite2D = $OpeningSparks
@@ -55,7 +57,8 @@ func _on_body_exited(body: Node2D) -> void:
 		prompt.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player_in_range and event.is_action_pressed("interact"):
+	if player_in_range and not is_open and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
 		_open()
 
 func _open() -> void:
@@ -80,6 +83,7 @@ func _open() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(pickup):
 		pickup.show()
+	opened.emit()
 
 func _play_opening_effect() -> void:
 	var tint: Color = OPENING_COLORS[loot_tier]
@@ -100,12 +104,25 @@ func _play_opening_effect() -> void:
 
 func _animate_opening() -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if sprite_2d.texture.get_size() != CHEST_SPRITE_SIZE:
+	if not _split_lid():
 		var rest_scale := sprite_2d.scale
 		tween.tween_property(sprite_2d, "scale", rest_scale * 1.06, 0.08)
 		tween.tween_property(sprite_2d, "scale", rest_scale, 0.12)
 		return
+	tween.tween_property(lid, "position:y", lid.position.y - 6.0, 0.18)
+	tween.parallel().tween_property(lid, "scale:y", 0.82, 0.18)
 
+func restore_open() -> void:
+	is_open = true
+	glow.hide()
+	prompt.hide()
+	if _split_lid():
+		lid.position.y -= 6.0
+		lid.scale.y = 0.82
+
+func _split_lid() -> bool:
+	if sprite_2d.texture.get_size() != CHEST_SPRITE_SIZE:
+		return false
 	# Split the original sprite at the lid seam, keeping the base in place.
 	var center := sprite_2d.position
 	sprite_2d.region_enabled = true
@@ -118,5 +135,4 @@ func _animate_opening() -> void:
 	lid.position = center - Vector2(0, (CHEST_SPRITE_SIZE.y - LID_ROWS) * 0.5)
 	interior.show()
 	lid.show()
-	tween.tween_property(lid, "position:y", lid.position.y - 6.0, 0.18)
-	tween.parallel().tween_property(lid, "scale:y", 0.82, 0.18)
+	return true

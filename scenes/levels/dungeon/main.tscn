@@ -15,9 +15,6 @@
 [ext_resource type="PackedScene" uid="uid://e2lssmfagh2i" path="res://scenes/levels/dungeon/gate_vertical.tscn" id="13_a8y0u"]
 [ext_resource type="PackedScene" uid="uid://b46tw881g8tps" path="res://scenes/levels/dungeon/wall_horizontal.tscn" id="14_jkv2x"]
 [ext_resource type="PackedScene" uid="uid://co6vvqo75frn5" path="res://scenes/levels/dungeon/wall_vertical.tscn" id="15_jbj1t"]
-[ext_resource type="PackedScene" uid="uid://brqcsjo4rg7ls" path="res://scenes/actors/enemies/enemy.tscn" id="16_jbj1t"]
-[ext_resource type="PackedScene" path="res://scenes/actors/enemies/boar.tscn" id="17_boar"]
-[ext_resource type="PackedScene" path="res://scenes/actors/enemies/gun_shark.tscn" id="19_shark"]
 [ext_resource type="PackedScene" path="res://scenes/levels/dungeon/dark_knight_arena.tscn" id="arena"]
 [ext_resource type="PackedScene" path="res://scenes/levels/dungeon_backdrop.tscn" id="backdrop"]
 
@@ -36,9 +33,7 @@ gate_horizontal = ExtResource("12_trceg")
 gate_vertical = ExtResource("13_a8y0u")
 wall_horizontal = ExtResource("14_jkv2x")
 wall_vertical = ExtResource("15_jbj1t")
-enemy_scene = ExtResource("16_jbj1t")
-additional_enemy_scenes = Array[PackedScene]([ExtResource("17_boar"), ExtResource("19_shark")])
-boss_room = ExtResource("arena")
+arena_scene = ExtResource("arena")
 
 [node name="Backdrop" parent="." instance=ExtResource("backdrop")]
 
