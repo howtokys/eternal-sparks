@@ -126,7 +126,7 @@ func purchase(player: DungeonPlayer, drop_position := Vector2.INF) -> String:
 			elif not GlobalData.try_spend_money(price()):
 				return "Not enough coins."
 			elif not is_instance_valid(player) or player.is_queued_for_deletion() or not _grant_coin_item(player, drop_position):
-				GlobalData.add_money(price())
+				GlobalData.add_money(price(), false)
 				return "Item could not be used."
 	GlobalData.request_save()
 	return ""

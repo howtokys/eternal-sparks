@@ -203,6 +203,7 @@ func run() -> void:
 	await move_player(unit, saved_shop_position)
 	unit.health_component.take_damage(1)
 	state.save_game()
+	var safe_stats: Dictionary = floor.floor_stats()
 	var saved_balance: int = state.money
 	var saved_health: int = unit.health_component.current_health
 	var saved_buffs: Array = unit.buff_manager.capture_run_buffs()
@@ -210,6 +211,8 @@ func run() -> void:
 	var second: Node2D = floor.encounters[&"combat_2"].room
 	await move_player(unit, second.get_node("Area2D/CollisionShape2D").global_position)
 	check(floor.encounters[&"combat_2"].phase == floor.Phase.FIGHTING, "entered an unfinished fight before quitting")
+	floor.encounters[&"combat_2"].enemies[0].take_damage(999)
+	check(floor.floor_stats().enemies == safe_stats.enemies + 1, "partial wave kill is counted during combat")
 	state.add_money(333)
 	state.save_game()
 	check(FileAccess.get_file_as_string(state.save_path) == checkpoint, "quitting during combat preserves the previous safe checkpoint")
@@ -225,6 +228,10 @@ func run() -> void:
 		await physics_frame
 	check(state.forest_seed == saved_seed and floor.rooms.map(func(room): return [room.scene_file_path, room.position]) == layout,
 		"Continue rebuilds the same seed and room layout from disk")
+	var restored_stats: Dictionary = floor.floor_stats()
+	check(restored_stats.rooms == safe_stats.rooms and restored_stats.enemies == safe_stats.enemies
+		and restored_stats.coins == safe_stats.coins and restored_stats.seconds + 0.0001 >= safe_stats.seconds
+		and restored_stats.seconds < safe_stats.seconds + 1.0, "Continue restores the safe floor counters and elapsed time")
 	check(unit.global_position.distance_to(saved_shop_position) < 2.0 and state.money == saved_balance
 		and unit.health_component.current_health == saved_health and unit.buff_manager.capture_run_buffs() == saved_buffs
 		and unit.weapon_slots[1] != null and unit.weapon_slots[1].id == "shotgun",
@@ -246,6 +253,10 @@ func run() -> void:
 		floor.shop_menu.request_back()
 	check(sold_out, "Continue preserves sold-out trader stock")
 
+	var run_rooms := 0
+	var run_enemies := 0
+	var run_coins := 0
+	var run_seconds := 0.0
 	for number in range(1, 4):
 		var expected_name: String = ["Dark Knight", "Goblin Giant", "Zombie Man"][number - 1]
 		var atlases := atlases_in_use(floor)
@@ -268,6 +279,10 @@ func run() -> void:
 		unit.life_progress = 0.0
 		unit._set_mana(10.0, unit.max_mana)
 		unit._set_shield(1, unit.max_shield)
+		var pre_boss: Dictionary = floor.floor_stats()
+		state.add_money(17)
+		check(state.try_spend_money(5) and floor.floor_stats().coins == pre_boss.coins + 17,
+			"spending does not reduce coins earned")
 		boss.take_damage(999)
 		if number < 3:
 			var picker: Control
@@ -282,7 +297,48 @@ func run() -> void:
 				return
 			picker.select_buff(picker.choices[0])
 			var buffs: Array = unit.buff_manager.capture_run_buffs()
+			await picker.tree_exited
+			for i in range(3):
+				await process_frame
 			var coins: int = state.money
+			var summary: Control = floor.floor_summary
+			if not is_instance_valid(summary):
+				check(false, "floor clear opens the summary")
+				quit(1)
+				return
+			var stats: Dictionary = summary.stats
+			run_rooms += int(stats.rooms)
+			run_enemies += int(stats.enemies)
+			run_coins += int(stats.coins)
+			run_seconds += float(stats.seconds)
+			check(current_scene == floor and paused and stats.rooms == pre_boss.rooms + 1
+				and stats.enemies == pre_boss.enemies + 1 and stats.coins >= pre_boss.coins + 17,
+				"floor summary waits for Descend and counts the boss arena and boss exactly once")
+			check(summary.get_node("%RunStats").get_node("%Enemies").text == str(stats.enemies)
+				and summary.get_node("%RunStats").get_node("%Coins").text == str(stats.coins),
+				"floor summary displays the recorded enemy and coin totals")
+			summary.get_node("%MainMenu").pressed.emit()
+			await scene_changed
+			state.start_new_run()
+			current_scene.continue_button.pressed.emit()
+			await scene_changed
+			floor = current_scene as Node2D
+			unit = state.player as CharacterBody2D
+			summary = floor.floor_summary
+			var resumed: Dictionary = floor.floor_stats()
+			check(is_instance_valid(summary) and paused and floor.floor_number == number
+				and resumed.rooms == stats.rooms and resumed.enemies == stats.enemies and resumed.coins == stats.coins
+				and is_equal_approx(resumed.seconds, stats.seconds) and not is_instance_valid(floor.floor_boss)
+				and unit.buff_manager.capture_run_buffs() == buffs,
+				"Continue reopens the summary without replaying the boss or applying its buff twice")
+			if number == 1:
+				var valid_save_path: String = state.save_path
+				state.save_path = "user://missing_checkpoint_folder/summary.json"
+				summary.get_node("%Descend").pressed.emit()
+				check(current_scene == floor and paused and summary.get_node("%Error").visible
+					and state.dungeon_floor == number, "failed transition save keeps the summary open for retry")
+				state.save_path = valid_save_path
+			summary.get_node("%Descend").pressed.emit()
 			await scene_changed
 			floor = current_scene as Node2D
 			unit = state.player as CharacterBody2D
@@ -303,12 +359,23 @@ func run() -> void:
 			unit = state.player as CharacterBody2D
 			check(floor.floor_number == number + 1 and floor.rooms.map(func(room): return [room.scene_file_path, room.position]) == descent_layout
 				and unit.weapon_slots[1].id == "shotgun", "Continue restores the next floor and its layout")
+			check(floor.floor_stats().rooms == 0 and floor.floor_stats().enemies == 0 and floor.floor_stats().coins == 0
+				and floor.completed_stats.rooms == run_rooms and floor.completed_stats.enemies == run_enemies
+				and floor.completed_stats.coins == run_coins
+				and is_equal_approx(floor.completed_stats.seconds, run_seconds),
+				"Continue after descent preserves the completed totals exactly once and starts fresh floor counters")
 			for i in range(3):
 				await physics_frame
 		else:
 			await scene_changed
 			check(current_scene.scene_file_path.ends_with("forest_victory.tscn") and not FileAccess.file_exists(state.save_path),
 				"third boss opens final victory and retires the checkpoint")
+			check(state.victory_stats.rooms == run_rooms + pre_boss.rooms + 1
+				and state.victory_stats.enemies == run_enemies + pre_boss.enemies + 1
+				and state.victory_stats.coins >= run_coins + pre_boss.coins + 17
+				and is_equal_approx(state.victory_stats.seconds, run_seconds + pre_boss.seconds)
+				and current_scene.get_node("%RunStats").get_node("%TimeLabel").text == "Run time",
+				"victory displays the combined totals from all three floors")
 	current_scene.get_node("%Restart").pressed.emit()
 	await scene_changed
 	check(current_scene.scene_file_path == FOREST and not state.starting_buff_chosen and paused, "Run Again starts a new Forest run with the starter picker")

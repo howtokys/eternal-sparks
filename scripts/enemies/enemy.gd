@@ -4,6 +4,9 @@ class_name DungeonEnemy
 const DAMAGE_NUMBER = preload("res://scenes/effects/damage_number.tscn")
 const SIGHT_MASK := 2
 const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
+const RoomNavigation := preload("res://scripts/enemies/room_navigation.gd")
+const SEARCH_TIME := 5.0
+const ROAM_RADIUS := 26.0
 
 @export var move_speed := 42.0
 @export var sight_range := 96.0
@@ -27,6 +30,13 @@ var burn_left := 0.0
 var burn_tick := 0.0
 var slow_left := 0.0
 var hurt_left := 0.0
+var navigation: RoomNavigation
+var spawn_position: Vector2
+var last_seen := Vector2.INF
+var search_left := 0.0
+var roam_target := Vector2.INF
+var roam_wait := 0.0
+var roam_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	# Preserve saved defeats for enemies authored directly into a room scene.
@@ -40,6 +50,10 @@ func _ready() -> void:
 	hurt_box.area_entered.connect(_on_hurt_box_area_entered)
 	health_component.died.connect(_on_died)
 	reset_timer.timeout.connect(_reset_hit_counter)
+	navigation = RoomNavigation.new(self, $BodyCollisionShape, SIGHT_MASK)
+	spawn_position = global_position
+	roam_rng.seed = get_instance_id()
+	roam_wait = roam_rng.randf_range(0.3, 1.1)
 
 func _physics_process(delta: float) -> void:
 	if defeated:
@@ -70,19 +84,60 @@ func target_position() -> Vector2:
 	return player.get_node("CollisionShape2D").global_position
 
 func has_clear_path(point: Vector2) -> bool:
-	if global_position.is_equal_approx(point):
-		return true
-	var query := PhysicsRayQueryParameters2D.create(global_position, point, SIGHT_MASK, [get_rid()])
-	query.hit_from_inside = true
-	var space := get_world_2d().direct_space_state
-	while true:
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			return true
-		if not hit.collider.is_in_group("enemy"):
-			return false
-		query.exclude = query.exclude + [hit.rid]
-	return false
+	return navigation.clear_sight(global_position, point)
+
+func spot_player() -> bool:
+	if not is_instance_valid(player):
+		return false
+	var point := target_position()
+	if not navigation.contains_point(point) or global_position.distance_squared_to(point) > sight_range * sight_range \
+			or not has_clear_path(point):
+		return false
+	last_seen = point
+	search_left = SEARCH_TIME
+	roam_target = Vector2.INF
+	return true
+
+func move_along_route(point: Vector2, delta: float, speed_scale := 1.0, shot_range := Vector2.ZERO) -> bool:
+	var waypoint := navigation.next_point(point, delta, shot_range)
+	var offset := waypoint - global_position
+	if offset.is_zero_approx():
+		animate(&"idle")
+		return false
+	velocity = offset.limit_length(move_speed * speed_scale * delta) / delta
+	face(velocity)
+	animate(&"walk")
+	return true
+
+func investigate_or_roam(delta: float, shot_range := Vector2.ZERO) -> void:
+	if last_seen != Vector2.INF:
+		search_left -= delta
+		if search_left > 0.0:
+			if not move_along_route(last_seen, delta, 1.0, shot_range):
+				search_left = minf(search_left, 0.6)
+			return
+		last_seen = Vector2.INF
+		roam_wait = 0.5
+
+	if roam_target != Vector2.INF:
+		if move_along_route(roam_target, delta, 0.6):
+			return
+		roam_target = Vector2.INF
+		roam_wait = roam_rng.randf_range(0.7, 1.5)
+
+	roam_wait -= delta
+	animate(&"idle")
+	if roam_wait > 0.0:
+		return
+	if global_position.distance_to(spawn_position) > ROAM_RADIUS:
+		move_along_route(spawn_position, delta, 0.6)
+		return
+	roam_wait = 0.8
+	for attempt in 6:
+		var candidate := spawn_position + Vector2.from_angle(roam_rng.randf_range(0.0, TAU)) * roam_rng.randf_range(10.0, ROAM_RADIUS)
+		if global_position.distance_to(candidate) >= 8.0 and navigation.can_step(global_position, candidate):
+			roam_target = candidate
+			return
 
 func face(direction: Vector2) -> void:
 	if absf(direction.x) > 0.05:

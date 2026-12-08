@@ -92,7 +92,7 @@ func _update_behavior(delta: float) -> void:
 			if left <= 0.0:
 				stage = Stage.APPROACH
 		Stage.APPROACH:
-			_approach()
+			_approach(delta)
 		Stage.WINDUP:
 			animate(&"windup")
 			if left <= 0.0:
@@ -105,20 +105,21 @@ func _update_behavior(delta: float) -> void:
 			if left <= 0.0:
 				stage = Stage.APPROACH
 
-func _approach() -> void:
+func _approach(delta: float) -> void:
 	if not is_instance_valid(player) or moves.is_empty():
 		animate(&"idle")
 		return
-	var offset := target_position() - global_position
-	if offset.length_squared() > sight_range * sight_range:
+	var point := target_position()
+	var offset := point - global_position
+	if not navigation.contains_point(point) or offset.length_squared() > sight_range * sight_range:
 		animate(&"idle")
 		return
 	var toward := offset.normalized()
 	face(toward)
 	var next := moves[move_index]
-	if offset.length() > START_RANGE[next] or not has_clear_path(target_position()):
-		velocity = toward * move_speed
-		animate(&"walk")
+	if offset.length() > START_RANGE[next] or not has_clear_path(point):
+		var shot_range := Vector2(0.0, START_RANGE[next]) if next in [Move.VOLLEY, Move.SPIT] else Vector2.ZERO
+		move_along_route(point, delta, 1.0, shot_range)
 		return
 	attack = next
 	move_index = (move_index + 1) % moves.size()

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/run_stats.tscn" id="2"]
 
 [node name="DungeonVictory" instance=ExtResource("1")]
 
@@ -13,7 +14,11 @@ layout_mode = 2
 horizontal_alignment = 1
 text = "All three bosses defeated."
 
-[node name="Restart" parent="Center/Panel/Options" index="2"]
+[node name="RunStats" parent="Center/Panel/Options" index="2" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Restart" parent="Center/Panel/Options" index="3"]
 text = "Run Again"
 
-[node name="MainMenu" parent="Center/Panel/Options" index="3"]
+[node name="MainMenu" parent="Center/Panel/Options" index="4"]

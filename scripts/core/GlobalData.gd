@@ -2,6 +2,7 @@ extends Node
 
 signal enemy_defeated
 signal money_changed(new_balance: int)
+signal coins_earned(amount: int)
 
 const SAVE_PATH: String = "user://savegame.json"
 
@@ -46,11 +47,13 @@ var forest_seed: int = 0
 var forest_progress: Dictionary = {}
 var dungeon_floor := 1
 var finished_in_forest := false
+var victory_stats: Dictionary = {}
 
-func finish_run(victory := false) -> void:
+func finish_run(victory := false, stats: Dictionary = {}) -> void:
 	if run_finished:
 		return
 	run_finished = true
+	victory_stats = stats
 	finished_in_forest = get_tree().current_scene.is_in_group("forest_run")
 	is_loading_save = false
 	get_tree().paused = true
@@ -83,6 +86,7 @@ func start_new_run() -> void:
 	forest_progress.clear()
 	dungeon_floor = 1
 	finished_in_forest = false
+	victory_stats = {}
 	run_player_state.clear()
 	sold_shop_stock.clear()
 	clear_rewards.clear()
@@ -91,11 +95,13 @@ func start_new_run() -> void:
 	money_changed.emit(money)
 
 
-func add_money(amount: int) -> void:
+func add_money(amount: int, earned := true) -> void:
 	if amount <= 0:
 		return
 	money += amount
 	money_changed.emit(money)
+	if earned:
+		coins_earned.emit(amount)
 	request_save()
 
 
@@ -206,28 +212,27 @@ func request_save() -> void:
 	save_game.call_deferred()
 
 
-func save_game(next_floor := 0) -> void:
+func save_game(next_floor := 0) -> bool:
 	save_pending = false
 	if run_finished or not is_instance_valid(player) or player.is_queued_for_deletion():
-		return
+		return false
 	var scene := get_tree().current_scene
 	if scene == null or scene.scene_file_path.is_empty() or scene.is_in_group("practice_room"):
-		return
+		return false
 	var forest := scene.is_in_group("forest_run")
 	if forest and next_floor == 0 and not scene.can_checkpoint():
-		return
+		return false
+	var next_progress: Dictionary = {}
 	if forest:
-		forest_progress = {"floor": next_floor, "arrival": true} if next_floor > 0 else scene.capture_progress()
+		next_progress = scene.capture_arrival(next_floor) if next_floor > 0 else scene.capture_progress()
 
-	saved_position = player.global_position
-	has_saved_position = next_floor == 0
-	saved_scene_path = scene.scene_file_path
-	run_player_state = player.capture_run_state()
-	var data := run_player_state.duplicate()
+	var player_state: Dictionary = player.capture_run_state()
+	var position := player.global_position
+	var data := player_state.duplicate()
 	data.merge({
-		"pos_x": saved_position.x,
-		"pos_y": saved_position.y,
-		"scene": saved_scene_path,
+		"pos_x": position.x,
+		"pos_y": position.y,
+		"scene": scene.scene_file_path,
 		"return_room_path": return_room_path,
 		"return_spawn_id": return_spawn_id,
 		"money": money,
@@ -236,9 +241,9 @@ func save_game(next_floor := 0) -> void:
 		"clear_rewards": clear_rewards,
 		"defeated_enemies": defeated_enemies,
 		"forest_seed": forest_seed,
-		"forest_progress": forest_progress if forest else {},
+		"forest_progress": next_progress,
 	})
-	if not has_saved_position:
+	if next_floor > 0:
 		data.erase("pos_x")
 		data.erase("pos_y")
 
@@ -246,17 +251,25 @@ func save_game(next_floor := 0) -> void:
 	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
 	if file == null:
 		push_warning("Could not open run checkpoint: %s" % error_string(FileAccess.get_open_error()))
-		return
+		return false
 	file.store_string(JSON.stringify(data))
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
 	if write_error != OK:
 		push_warning("Could not write run checkpoint: %s" % error_string(write_error))
-		return
+		return false
 	var rename_error := DirAccess.rename_absolute(temporary_path, save_path)
 	if rename_error != OK:
 		push_warning("Could not replace run checkpoint: %s" % error_string(rename_error))
+		return false
+	if forest:
+		forest_progress = next_progress
+	saved_position = position
+	has_saved_position = next_floor == 0
+	saved_scene_path = scene.scene_file_path
+	run_player_state = player_state
+	return true
 
 
 func load_save_data() -> bool:

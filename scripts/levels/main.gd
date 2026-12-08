@@ -22,6 +22,8 @@ const SHOP := preload("res://scenes/ui/shop_menu.tscn")
 const LEVEL_UI := preload("res://scenes/ui/combat_level_ui.tscn")
 const STARTER_WEAPON := preload("res://scripts/weapons/data/spear.tres")
 const CHECKPOINT := preload("res://scripts/levels/forest_checkpoint.gd")
+const FLOOR_SUMMARY := preload("res://scenes/ui/floor_summary.tscn")
+const MAIN_MENU := "res://scenes/ui/Main-Menu.tscn"
 const FLOOR_CONFIGS := [
 	preload("res://resources/floors/forest.tres"),
 	preload("res://resources/floors/ice.tres"),
@@ -40,6 +42,7 @@ class RoomProgress:
 	var gates: Array[Node]
 	var enemies: Array[Node]
 	var first_wave_left := 0
+	var enemy_count := 0
 	var remaining := 0
 	var split := 0
 	var reward_position := Vector2.INF
@@ -59,6 +62,11 @@ var floor_number: int
 var config: DungeonFloor
 var approach_corridors: Dictionary[Node2D, Node2D] = {}
 var iced_tilesets: Dictionary[TileSet, TileSet] = {}
+var floor_elapsed := 0.0
+var floor_coins := 0
+var completed_stats: Dictionary = {}
+var floor_summary: Control
+var leaving_floor := false
 
 func _ready() -> void:
 	if GlobalData.forest_seed == 0:
@@ -89,7 +97,18 @@ func _ready() -> void:
 	for state in encounters.values():
 		if state.reward != Reward.STARTER and state.phase >= Phase.CLEARED:
 			_offer_reward.call_deferred(state)
+	GlobalData.coins_earned.connect(_on_coins_earned)
+	if encounters[&"boss"].phase == Phase.CLAIMED:
+		_show_floor_summary()
 	_enable_checkpoint.call_deferred()
+
+func _process(delta: float) -> void:
+	if checkpoint_ready and encounters[&"boss"].phase < Phase.CLEARED:
+		floor_elapsed += delta
+
+func _on_coins_earned(amount: int) -> void:
+	if not is_instance_valid(floor_summary):
+		floor_coins += amount
 
 func _enable_checkpoint() -> void:
 	checkpoint_ready = true
@@ -177,12 +196,36 @@ func _ice_tiles(section: Node2D) -> void:
 		layer.tile_set = iced_tilesets[tiles]
 
 func can_checkpoint() -> bool:
-	if not checkpoint_ready:
+	if not checkpoint_ready or leaving_floor:
 		return false
 	for state in encounters.values():
-		if state.phase == Phase.FIGHTING or (state.reward == Reward.BOSS and state.phase >= Phase.CLEARED):
+		if state.phase == Phase.FIGHTING or (state.reward == Reward.BOSS and state.phase == Phase.CLEARED):
 			return false
 	return true
+
+func floor_stats() -> Dictionary:
+	# Safe checkpoints only contain finished encounters. Their original spawn
+	# counts also restore the stats when loading an older checkpoint.
+	var cleared := 0
+	var defeats := 0
+	for state in encounters.values():
+		if state.enemy_count == 0:
+			continue
+		if state.phase >= Phase.CLEARED:
+			cleared += 1
+			defeats += state.enemy_count
+		elif state.phase == Phase.FIGHTING:
+			defeats += state.enemy_count - state.remaining
+	return {"seconds": floor_elapsed, "rooms": cleared, "enemies": defeats, "coins": floor_coins}
+
+func _run_totals() -> Dictionary:
+	var totals := floor_stats()
+	for key in totals:
+		totals[key] += completed_stats.get(key, 0)
+	return totals
+
+func capture_arrival(next_floor: int) -> Dictionary:
+	return {"floor": next_floor, "arrival": true, "completed_stats": _run_totals()}
 
 func capture_progress() -> Dictionary:
 	var progress := {}
@@ -200,21 +243,34 @@ func capture_progress() -> Dictionary:
 			broken.append(String(path))
 	return {
 		"floor": floor_number,
+		"stats": floor_stats(),
+		"completed_stats": completed_stats,
 		"rooms": progress,
 		"broken_crates": broken,
 		"drops": CHECKPOINT.capture_drops(self),
 	}
 
 func _restore_progress(progress: Dictionary) -> void:
+	var stats: Variant = progress.get("stats")
+	if stats is Dictionary:
+		floor_elapsed = maxf(0.0, GlobalData.read_number(stats, "seconds", 0.0))
+		floor_coins = maxi(0, int(GlobalData.read_number(stats, "coins", 0.0)))
+	var totals: Variant = progress.get("completed_stats")
+	if totals is Dictionary:
+		for key in ["seconds", "rooms", "enemies", "coins"]:
+			completed_stats[key] = maxf(0.0, GlobalData.read_number(totals, key, 0.0))
+
 	var saved_rooms: Variant = progress.get("rooms", {})
 	if saved_rooms is Dictionary:
 		for id in encounters:
 			var state := encounters[id]
 			var saved: Variant = saved_rooms.get(String(id))
-			if not saved is Dictionary or state.reward == Reward.BOSS:
+			if not saved is Dictionary:
 				continue
 			var saved_phase := int(GlobalData.read_number(saved, "phase", -1))
 			if saved_phase not in [Phase.CLEARED, Phase.CLAIMED]:
+				continue
+			if state.reward == Reward.BOSS and (saved_phase != Phase.CLAIMED or floor_number == FLOOR_CONFIGS.size()):
 				continue
 			state.phase = Phase.CLAIMED if saved_phase == Phase.CLAIMED else Phase.CLEARED
 			var point := CHECKPOINT.unpack_point(saved.get("position"))
@@ -466,6 +522,7 @@ func setup_room_gates() -> void:
 			continue
 		state.gates = state.room.get_children().filter(func(node): return node.is_in_group("gate"))
 		state.enemies = state.room.get_children().filter(func(node): return node.is_in_group("enemy"))
+		state.enemy_count = state.enemies.size()
 		if state.phase >= Phase.CLEARED:
 			for enemy in state.enemies:
 				enemy.free()
@@ -511,7 +568,6 @@ func _enemy_died(id: StringName, index: int, enemy: DungeonEnemy) -> void:
 	for gate in state.gates:
 		gate.set_closed(false)
 	if state.reward == Reward.BOSS:
-		_claim_reward(state)
 		_win_after_boss(enemy)
 	else:
 		_offer_reward.call_deferred(state)
@@ -640,7 +696,7 @@ func _win_after_boss(boss: DungeonEnemy) -> void:
 	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
 		return
 	if floor_number == FLOOR_CONFIGS.size():
-		GlobalData.finish_run(true)
+		GlobalData.finish_run(true, _run_totals())
 		return
 
 	var player := GlobalData.player as DungeonPlayer
@@ -650,15 +706,49 @@ func _win_after_boss(boss: DungeonEnemy) -> void:
 		picker.dungeon_reward = true
 		picker.reward_title = "%s cleared • Choose a buff" % config.title
 		picker.clear_options = choices
+		picker.choice_committed.connect(_claim_reward.bind(encounters[&"boss"]), CONNECT_ONE_SHOT)
 		$LevelUI/PauseLayer.add_child(picker)
 		await picker.tree_exited
 	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
 		return
+	_claim_reward(encounters[&"boss"])
+	_show_floor_summary()
+
+func _show_floor_summary() -> void:
+	%ForestObjective.hide()
+	floor_summary = FLOOR_SUMMARY.instantiate()
+	floor_summary.floor_title = config.title
+	floor_summary.stats = floor_stats()
+	floor_summary.descend_requested.connect(_leave_floor.bind(true))
+	floor_summary.menu_requested.connect(_leave_floor.bind(false))
+	$LevelUI/PauseLayer.add_child(floor_summary)
+	get_tree().paused = true
+	GlobalData.request_save()
+
+func _leave_floor(descend: bool) -> void:
+	if leaving_floor:
+		return
 	var next_floor := floor_number + 1
-	GlobalData.save_game(next_floor)
-	GlobalData.dungeon_floor = next_floor
-	GlobalData.is_loading_save = true
-	get_tree().reload_current_scene.call_deferred()
+	if not GlobalData.save_game(next_floor if descend else 0):
+		floor_summary.show_error("Could not save. Try again.")
+		return
+	leaving_floor = true
+	_change_after_summary.call_deferred(descend, next_floor)
+
+func _change_after_summary(descend: bool, next_floor: int) -> void:
+	if descend:
+		GlobalData.dungeon_floor = next_floor
+		GlobalData.is_loading_save = true
+	var tree := get_tree()
+	var result := tree.reload_current_scene() if descend else tree.change_scene_to_file(MAIN_MENU)
+	if result != OK:
+		leaving_floor = false
+		GlobalData.dungeon_floor = floor_number
+		GlobalData.is_loading_save = false
+		GlobalData.save_game()
+		floor_summary.show_error("Could not open the next screen.")
+		return
+	tree.paused = false
 
 func spawn_enemies_in_room(room: Node2D, count: int, roster: Array[PackedScene]) -> void:
 	var markers := room.get_node("SpawnSpot").get_children()

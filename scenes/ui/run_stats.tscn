@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/run_stats.gd" id="script"]
+
+[sub_resource type="Theme" id="theme"]
+Label/colors/font_color = Color(0.91, 0.85, 0.75, 1)
+Label/font_sizes/font_size = 12
+GridContainer/constants/h_separation = 20
+GridContainer/constants/v_separation = 4
+
+[node name="RunStats" type="GridContainer"]
+theme = SubResource("theme")
+mouse_filter = 2
+columns = 2
+script = ExtResource("script")
+
+[node name="TimeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Clear time"
+
+[node name="Time" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="RoomsLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Rooms cleared"
+
+[node name="Rooms" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="EnemiesLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Enemies defeated"
+
+[node name="Enemies" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="CoinsLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Coins earned"
+
+[node name="Coins" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.79, 0.4, 1)
+horizontal_alignment = 2

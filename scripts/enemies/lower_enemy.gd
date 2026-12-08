@@ -6,6 +6,7 @@ enum Phase { SPAWN, HUNT, WINDUP, ACTION, RECOVERY }
 const BULLET := preload("res://scenes/combat/bullet.tscn")
 const CHARGE_SPEED := 158.0
 const LEAP_TIME := 0.34
+const SHARK_MIN_RANGE := 42.0
 
 @export var role: Role
 @export var attack_range := 55.0
@@ -49,7 +50,7 @@ func _update_behavior(delta: float) -> void:
 			if time_left <= 0.0:
 				phase = Phase.HUNT
 		Phase.HUNT:
-			_hunt()
+			_hunt(delta)
 		Phase.WINDUP:
 			animate(&"windup")
 			if time_left <= 0.0:
@@ -72,30 +73,25 @@ func _update_behavior(delta: float) -> void:
 			if time_left <= 0.0:
 				phase = Phase.HUNT
 
-func _hunt() -> void:
-	if not is_instance_valid(player):
-		animate(&"idle")
+func _hunt(delta: float) -> void:
+	var shot_range := Vector2(SHARK_MIN_RANGE, attack_range) if role == Role.SHARK else Vector2.ZERO
+	if not spot_player():
+		investigate_or_roam(delta, shot_range)
 		return
-	var point := target_position()
-	var offset := point - global_position
+	var offset := last_seen - global_position
 	var distance := offset.length()
-	if distance > sight_range or not has_clear_path(point):
-		animate(&"idle")
+	if distance > attack_range:
+		move_along_route(last_seen, delta, 1.0, shot_range)
+		return
+	if role == Role.SHARK and distance < SHARK_MIN_RANGE and move_along_route(last_seen, delta, 1.0, shot_range):
 		return
 	var toward := offset.normalized()
 	face(toward)
-	if role == Role.SHARK and distance < 42.0:
-		velocity = -toward * move_speed
-	elif distance <= attack_range:
-		direction = toward if not toward.is_zero_approx() else Vector2.RIGHT
-		aim_point = global_position + offset.limit_length(40.0) if role == Role.APE else point
-		phase = Phase.WINDUP
-		time_left = windup_time
-		animate(&"windup")
-		return
-	else:
-		velocity = toward * move_speed
-	animate(&"walk")
+	direction = toward if not toward.is_zero_approx() else Vector2.RIGHT
+	aim_point = global_position + offset.limit_length(40.0) if role == Role.APE else last_seen
+	phase = Phase.WINDUP
+	time_left = windup_time
+	animate(&"windup")
 
 func _execute() -> void:
 	animate(&"attack")
