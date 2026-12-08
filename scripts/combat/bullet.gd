@@ -9,6 +9,7 @@ signal launch_cleared
 var player_hit_group: Dictionary[StringName, bool] = {}
 var bounces_left := 0
 var ricochets := false
+var critical := false
 var target_position: Vector2
 var despawn_time: float = 2.0
 var element: String = ""
@@ -135,11 +136,14 @@ func _is_wall(body: Node) -> bool:
 	return body is TileMapLayer or (body is StaticBody2D and (hostile or not body.is_in_group("crate")))
 
 func reflect_projectile() -> bool:
-	if not hostile or (data != null and (data.fire_mode == WeaponData.FireMode.BEAM or data.id == "laser_gun")):
+	if not hostile or is_queued_for_deletion():
+		return false
+	if data != null and data.fire_mode == WeaponData.FireMode.CONTINUOUS_BEAM:
 		return false
 	hostile = false
 	target_position = -target_position
 	rotation = target_position.angle()
+	$Sprite2D.modulate = Color("#75f1ff")
 	set_deferred("collision_layer", 4)
 	set_deferred("collision_mask", 2)
 	return true
@@ -169,7 +173,7 @@ func hit_enemy(enemy: Node2D) -> bool:
 	if _hit_targets.has(target_id):
 		return false
 	if bounces_left <= 0:
-		return claim_target_hit()
+		return claim_target_hit(enemy)
 	if hostile or _hit_claimed or is_queued_for_deletion():
 		return false
 	_hit_targets[target_id] = true
@@ -177,6 +181,8 @@ func hit_enemy(enemy: Node2D) -> bool:
 	var normal := enemy.global_position.direction_to(global_position)
 	target_position = target_position.bounce(normal) if not normal.is_zero_approx() else -target_position
 	rotation = target_position.angle()
+	if critical:
+		_spawn_impact_burst.call_deferred(global_position, enemy)
 	return true
 
 func claim_target_hit(body: Node2D = null) -> bool:
@@ -212,6 +218,9 @@ func _spawn_impact_burst(at: Vector2, body: Node2D = null) -> void:
 	room.add_child(spark)
 	spark.reset_physics_interpolation()
 	spark.play_projectile_impact(_data.id if _data else "", 0.022 if rifle_shot else 0.03)
+	if critical and is_instance_valid(body) and body.is_in_group("enemy"):
+		spark.modulate = Color("#ffd359")
+		spark.scale = Vector2.ONE * 1.5
 
 func _impact_color() -> Color:
 	match element:

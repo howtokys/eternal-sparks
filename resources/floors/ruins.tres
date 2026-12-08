@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/actors/bosses/zombie_man.tscn" id="boss"]
 [ext_resource type="Script" path="res://scripts/Shop/shop_item_data.gd" id="offer"]
 [ext_resource type="Resource" path="res://scripts/weapons/data/war_hammer.tres" id="hammer"]
+[ext_resource type="Resource" path="res://scripts/Shop/meteor.tres" id="meteor"]
 [ext_resource type="PackedScene" path="res://scenes/actors/enemies/gun_shark.tscn" id="gun_shark"]
 [ext_resource type="PackedScene" path="res://scenes/actors/enemies/phantom.tscn" id="phantom"]
 [ext_resource type="PackedScene" path="res://scenes/actors/enemies/boar.tscn" id="boar"]
@@ -26,4 +27,5 @@ opening_enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("pha
 enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("phantom"), ExtResource("boar"), ExtResource("snow_ape"), ExtResource("enemy")])
 boss = ExtResource("boss")
 shop_weapon = SubResource("HammerOffer")
+shop_pacts = Array[ExtResource("offer")]([ExtResource("meteor")])
 gold_reward = true

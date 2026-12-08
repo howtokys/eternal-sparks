@@ -63,6 +63,11 @@ func load_room(path: String) -> void:
 	await settle()
 
 func choose_starter() -> StringName:
+	var weapon_picker := get_tree().current_scene.get_node_or_null("LevelUI/PauseLayer/StarterSelection")
+	if weapon_picker != null:
+		click(weapon_picker.get_node("%Cards").get_child(0))
+		await weapon_picker.tree_exited
+		await settle()
 	var picker := get_tree().current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
 	# These shop fixtures measure baseline HP/shield and their pact modifiers.
 	var index := 0
@@ -867,6 +872,21 @@ func _test_new_game_and_restart() -> void:
 			and checkpoint.get("health_sacrifice") == 0 and checkpoint.get("shield_sacrifice") == 0
 			and checkpoint.get("mana_sacrifice") == 0,
 		"New Game checkpoints at the Forest entrance with the generated seed")
+	var starter := tree.current_scene.get_node("LevelUI/PauseLayer/StarterSelection")
+	check(tree.paused and starter.get_node("%Cards").get_child_count() == 3, "New Game offers three starting weapons")
+	key(KEY_RIGHT)
+	key(KEY_ENTER)
+	await starter.tree_exited
+	await settle()
+	check(player.gun.data.id == "spear" and player.weapon_slots[1] == null
+		and _read_checkpoint().get("forest_progress", {}).get("starter_selected") == true,
+		"the selected starter replaces the authored rifle and checkpoints before the buff")
+	tree.paused = false
+	await _continue_from_menu()
+	player = GlobalData.player as DungeonPlayer
+	check(tree.paused and player.gun.data.id == "spear"
+		and not tree.current_scene.has_node("LevelUI/PauseLayer/StarterSelection"),
+		"Continue restores the selected starter before the buff without another weapon choice")
 	var picker := tree.current_scene.get_node("LevelUI/PauseLayer/BuffSelection")
 	key(KEY_ESCAPE)
 	check(tree.paused and picker.visible and picker.cards.get_child(0).has_focus()
@@ -964,6 +984,18 @@ func _test_combat_buffs() -> void:
 	check(shot.hostile, "Reflect leaves laser projectiles hostile")
 	shot.free()
 	player.gun.cancel_attack()
+	var incoming := preload("res://scenes/combat/bullet.tscn").instantiate() as Bullet
+	var center: Vector2 = player.get_node("CollisionShape2D").global_position
+	incoming.hostile = true
+	incoming.speed = 0
+	incoming.target_position = Vector2.DOWN
+	incoming.position = center + Vector2.UP * 22
+	room.add_child(incoming)
+	await _wait_for_physics()
+	player._close_strike(center + Vector2.UP * 30)
+	check(not incoming.hostile and incoming.target_position == Vector2.UP,
+		"right-click close strike reflects a nearby hostile shot while holding a gun")
+	incoming.queue_free()
 	check(trade.purchase(player).is_empty() and manager.get_buff_level(&"reflect") == 0
 			and manager.get_buff_level(&"meteor") == 1 and player.mana_sacrifice == 0
 			and player.health_sacrifice == 1 and player.shield_sacrifice == 0, "Reflect exchange grants Meteor without a stat cost")
@@ -981,10 +1013,10 @@ func _test_combat_buffs() -> void:
 	player.tick_run_buffs(11)
 	for i in 4:
 		GlobalData.enemy_defeated.emit()
-	check(player.meteor_remaining == 19 and player.meteor_kills == 4, "four kills retain the meteor countdown")
+	check(player.meteor_remaining == 7, "four kills shorten the meteor countdown by 12 seconds")
 	GlobalData.enemy_defeated.emit()
-	check(player.meteor_remaining == 30 and player.meteor_kills == 0 and room.get_child(-1) == impact,
-		"the fifth kill resets the timer without spawning a meteor")
+	check(player.meteor_remaining == 4 and room.get_child(-1) == impact,
+		"the fifth kill also shortens the countdown")
 	manager.add_buff(preload("res://scripts/Buffs/life.tres"))
 	manager.upgrade_buff(&"life")
 	manager.add_buff(preload("res://scripts/Buffs/protection.tres"))
@@ -992,8 +1024,10 @@ func _test_combat_buffs() -> void:
 	var hp := player.health_component.current_health
 	player.tick_run_buffs(5)
 	check(player.health_component.max_health == player.base_max_health + 1
-			and player.health_component.current_health == hp + 1 and player.max_shield == 6,
-		"Life stacks with sacrifices, heals slowly and Protection raises shield")
+			and player.health_component.current_health == hp and player.max_shield == 6,
+		"Life stacks with sacrifices without passively healing and Protection raises shield")
+	player.heal_life_on_clear()
+	check(player.health_component.current_health == hp + 1, "Life restores one HP on room clear")
 	player.take_damage(1)
 	check(player.shield_timer.time_left <= player.shield_recharge_delay / 1.5, "Protection accelerates shield recovery")
 	GlobalData.enemy_defeated.emit()
@@ -1003,10 +1037,10 @@ func _test_combat_buffs() -> void:
 	manager = player.buff_manager
 	check(manager.get_buff_level(&"life") == 2 and manager.get_buff_level(&"spike_guard") == 1
 			and manager.get_buff_level(&"meteor") == 1 and manager.get_buff_level(&"reflect") == 0
-			and player.meteor_kills == 1 and absf(player.meteor_remaining - 25) < 0.6 and player.health_sacrifice == 1,
+			and absf(player.meteor_remaining - 27) < 0.6 and player.health_sacrifice == 1,
 		"Continue restores levels, exchanged ownership, sacrifices and meteor progress")
 	await load_room(SHOP_ROOM)
-	check(GlobalData.player.meteor_kills == 1 and GlobalData.player.buff_manager.get_buff_level(&"meteor") == 1,
+	check(GlobalData.player.meteor_remaining > 25 and GlobalData.player.buff_manager.get_buff_level(&"meteor") == 1,
 		"room handoff carries meteor progress")
 	await load_room(FIRST_ROOM)
 	for foe in tree.get_nodes_in_group("enemy"):
@@ -1041,7 +1075,7 @@ func _test_combat_buffs() -> void:
 	await tree.scene_changed
 	await settle()
 	player = GlobalData.player as DungeonPlayer
-	check(_run_is_fresh(player) and player.meteor_remaining == 30 and player.meteor_kills == 0
+	check(_run_is_fresh(player) and player.meteor_remaining == 30
 			and GlobalData.clear_rewards.is_empty(), "Restart clears new buffs, meteor progress and room rewards")
 	await choose_starter()
 	check(meteor.purchase(player).is_empty() and player.mana_sacrifice == 15, "Meteor accepts its ordinary max mana sacrifice")
@@ -1099,6 +1133,19 @@ func _test_projectile_buffs() -> void:
 		"Deadly Strike level two narrows the shotgun fan from 40 to 24 degrees")
 	for pellet in pellets:
 		pellet.queue_free()
+	for weapon in [preload("res://scripts/weapons/data/pistol.tres"), preload("res://scripts/weapons/data/ember_staff.tres")]:
+		pellets.clear()
+		player.gun.set_weapon_data(weapon)
+		get_tree().node_added.connect(record)
+		for i in 24:
+			player.restore_mana(100)
+			player.gun._fire_ranged_shot(true)
+		get_tree().node_added.disconnect(record)
+		check(pellets.size() == 24 and pellets.all(func(b): return b.bounces_left == 1 and b.element == weapon.element)
+			and pellets.any(func(b): return b.critical and b.damage == weapon.damage * 2),
+			"%s projectiles retain their element and receive ricochet and critical damage" % weapon.display_name)
+		for projectile in pellets:
+			projectile.queue_free()
 	var crate := room.get_node("Floor/Crate")
 	var baseline := 0
 	var boosted := 0
@@ -1115,6 +1162,15 @@ func _test_projectile_buffs() -> void:
 			if item.item_type == ItemData.Type.GUN:
 				weapons += 1
 	check(boosted - weapons > baseline and weapons > 0, "Looting increases potion drops and adds weapon drops")
+	for buff in BuffManager.CLEAR_POOL:
+		if buff.buff_id not in [&"ricochet", &"deadly_strike"]:
+			manager.add_buff(buff)
+			while manager.upgrade_buff(buff.buff_id):
+				pass
+	var loadout: Array[WeaponData] = [preload("res://scripts/weapons/data/spear.tres"), preload("res://scripts/weapons/data/laser_gun.tres")]
+	check(manager.clear_choices(loadout).is_empty(), "melee and beams are offered neither projectile-only buff")
+	loadout[1] = preload("res://scripts/weapons/data/ember_staff.tres")
+	check(manager.clear_choices(loadout).size() == 2, "a staff in either slot makes both projectile buffs eligible")
 
 func _test_skeleton_attack() -> void:
 	GlobalData.start_new_run()

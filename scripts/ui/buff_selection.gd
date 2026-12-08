@@ -6,6 +6,7 @@ const CARD := preload("res://scenes/ui/buff_choice_card.tscn")
 
 # The room-clear flow supplies its roll. Starting selections roll on entry.
 var clear_options: Array[BuffData] = []
+var starting_loadout: Array[WeaponData] = []
 var choices: Array[BuffData] = []
 var selection_made := false
 var dungeon_reward := false
@@ -22,7 +23,7 @@ func _ready() -> void:
 			queue_free()
 			return
 		add_to_group(&"starting_buff_picker")
-		choices = manager.clear_choices()
+		choices = manager.clear_choices(starting_loadout)
 	else:
 		%Title.text = reward_title
 		choices = clear_options

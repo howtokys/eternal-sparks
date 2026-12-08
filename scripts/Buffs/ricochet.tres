@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"ricochet"
 buff_name = "Bullet Ricochet"
-description = "Bullets bounce once more per level."
+description = "Gun shots and staff bolts gain one bounce per level."
 max_level = 3
 buff_icon = ExtResource("icon")

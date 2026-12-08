@@ -15,7 +15,7 @@ enum AttackAnim {
 enum FireMode {
 	SEMI,
 	BURST,
-	BEAM,
+	AUTO,
 	CONTINUOUS_BEAM,
 }
 

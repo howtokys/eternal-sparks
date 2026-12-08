@@ -19,8 +19,9 @@ const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
 const BUFF_PICKER := preload("res://scenes/ui/BuffSelection.tscn")
 const TRADER := preload("res://scenes/shop/forest_trader.tscn")
 const SHOP := preload("res://scenes/ui/shop_menu.tscn")
-const LEVEL_UI := preload("res://scenes/ui/combat_level_ui.tscn")
-const STARTER_WEAPON := preload("res://scripts/weapons/data/spear.tres")
+const LEVEL_UI := preload("res://scenes/ui/level_ui.tscn")
+const STARTER_PICKER := preload("res://scenes/ui/starter_selection.tscn")
+const LEGACY_STARTER := preload("res://scripts/weapons/data/spear.tres")
 const CHECKPOINT := preload("res://scripts/levels/forest_checkpoint.gd")
 const FLOOR_SUMMARY := preload("res://scenes/ui/floor_summary.tscn")
 const MAIN_MENU := "res://scenes/ui/Main-Menu.tscn"
@@ -67,6 +68,7 @@ var floor_coins := 0
 var completed_stats: Dictionary = {}
 var floor_summary: Control
 var leaving_floor := false
+var starter_selected := false
 
 func _ready() -> void:
 	if GlobalData.forest_seed == 0:
@@ -80,6 +82,7 @@ func _ready() -> void:
 		progress = {}
 		GlobalData.has_saved_position = false
 	var arriving: bool = progress.get("arrival") == true
+	starter_selected = progress.get("starter_selected") == true or GlobalData.starting_buff_chosen
 	generate()
 	if not is_instance_valid(floor_boss):
 		return
@@ -100,7 +103,26 @@ func _ready() -> void:
 	GlobalData.coins_earned.connect(_on_coins_earned)
 	if encounters[&"boss"].phase == Phase.CLAIMED:
 		_show_floor_summary()
+	elif not GlobalData.starting_buff_chosen:
+		_open_starting_selection()
 	_enable_checkpoint.call_deferred()
+
+func _open_starting_selection() -> void:
+	if not starter_selected:
+		var picker := STARTER_PICKER.instantiate()
+		picker.weapon_chosen.connect(_choose_starter, CONNECT_ONE_SHOT)
+		$LevelUI/PauseLayer.add_child(picker)
+		await picker.tree_exited
+		if not is_inside_tree() or get_tree().current_scene != self:
+			return
+	var buff_picker := BUFF_PICKER.instantiate()
+	buff_picker.starting_loadout = GlobalData.player.weapon_slots
+	$LevelUI/PauseLayer.add_child(buff_picker)
+
+func _choose_starter(weapon: WeaponData) -> void:
+	GlobalData.player.set_starting_weapon(weapon)
+	starter_selected = true
+	GlobalData.request_save()
 
 func _process(delta: float) -> void:
 	if checkpoint_ready and encounters[&"boss"].phase < Phase.CLEARED:
@@ -159,11 +181,6 @@ func generate() -> void:
 		fill_unused_exits(room)
 	_apply_floor_tiles()
 
-	var entrance := encounters[&"entrance"]
-	if floor_number == 1:
-		entrance.phase = Phase.CLEARED
-		_add_chest(entrance, Vector2(168, 116), LOOT.Tier.BROWN, STARTER_WEAPON)
-
 func _combat_reward(index: int) -> Reward:
 	if index == config.enemy_counts.size() - 1:
 		return Reward.SHOP
@@ -202,6 +219,9 @@ func can_checkpoint() -> bool:
 		if state.phase == Phase.FIGHTING or (state.reward == Reward.BOSS and state.phase == Phase.CLEARED):
 			return false
 	return true
+
+func has_active_encounter() -> bool:
+	return encounters.values().any(func(state: RoomProgress): return state.phase == Phase.FIGHTING)
 
 func floor_stats() -> Dictionary:
 	# Safe checkpoints only contain finished encounters. Their original spawn
@@ -243,6 +263,7 @@ func capture_progress() -> Dictionary:
 			broken.append(String(path))
 	return {
 		"floor": floor_number,
+		"starter_selected": starter_selected,
 		"stats": floor_stats(),
 		"completed_stats": completed_stats,
 		"rooms": progress,
@@ -276,8 +297,8 @@ func _restore_progress(progress: Dictionary) -> void:
 			var point := CHECKPOINT.unpack_point(saved.get("position"))
 			if point.is_finite():
 				state.reward_position = point
-			if state.reward == Reward.STARTER and state.phase == Phase.CLAIMED:
-				state.room.get_node("Chest").restore_open()
+			if state.reward == Reward.STARTER:
+				_add_chest(state, Vector2(168, 116), LOOT.Tier.BROWN, LEGACY_STARTER)
 	var broken: Variant = progress.get("broken_crates", [])
 	if broken is Array:
 		for path in crate_paths:
@@ -565,6 +586,7 @@ func _enemy_died(id: StringName, index: int, enemy: DungeonEnemy) -> void:
 	if state.remaining != 0:
 		return
 	state.phase = Phase.CLEARED
+	GlobalData.player.heal_life_on_clear()
 	for gate in state.gates:
 		gate.set_closed(false)
 	if state.reward == Reward.BOSS:
@@ -603,7 +625,7 @@ func _offer_reward(state: RoomProgress) -> void:
 			if state.phase == Phase.CLAIMED:
 				return
 			var player := GlobalData.player as DungeonPlayer
-			var choices := player.buff_manager.clear_choices()
+			var choices := player.buff_manager.clear_choices(player.weapon_slots)
 			if choices.is_empty():
 				_claim_reward(state)
 				return
@@ -665,7 +687,8 @@ func _open_shop(state: RoomProgress) -> void:
 		var weapon := config.shop_weapon
 		shop_menu.regular_items.append(weapon)
 		shop_menu.limited_offers[weapon] = StringName("forest.%d.%s" % [floor_number, weapon.weapon.id])
-		shop_menu.offer_pacts = false
+		shop_menu.pacts = config.shop_pacts.duplicate()
+		shop_menu.offer_pacts = not config.shop_pacts.is_empty()
 		shop_menu.back_requested.connect(_close_shop)
 		$LevelUI/PauseLayer.add_child(shop_menu)
 	_claim_reward(state)
@@ -684,6 +707,7 @@ func _show_wave(wave: Array) -> void:
 
 func _show_boss_health(boss: DungeonBoss) -> void:
 	%ForestObjective.hide()
+	GlobalData.player.get_node("Camera2D").boss_focus = boss
 	%BossName.text = boss.boss_name
 	%BossHealth.max_value = boss.health_component.max_health
 	%BossHealth.value = boss.health_component.current_health
@@ -692,6 +716,7 @@ func _show_boss_health(boss: DungeonBoss) -> void:
 
 func _win_after_boss(boss: DungeonEnemy) -> void:
 	%BossHUD.hide()
+	GlobalData.player.get_node("Camera2D").boss_focus = null
 	await boss.tree_exited
 	if not is_inside_tree() or get_tree().current_scene != self or GlobalData.run_finished:
 		return
@@ -700,7 +725,7 @@ func _win_after_boss(boss: DungeonEnemy) -> void:
 		return
 
 	var player := GlobalData.player as DungeonPlayer
-	var choices := player.buff_manager.clear_choices()
+	var choices := player.buff_manager.clear_choices(player.weapon_slots)
 	if not choices.is_empty():
 		var picker := BUFF_PICKER.instantiate() as Control
 		picker.dungeon_reward = true

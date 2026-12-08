@@ -21,6 +21,9 @@
 [sub_resource type="StyleBoxFlat" id="BossMeter"]
 bg_color = Color(0.67, 0.28, 0.75, 1)
 
+[sub_resource type="StyleBoxFlat" id="BossMeterTrack"]
+bg_color = Color(0.13, 0.09, 0.16, 1)
+
 [node name="Main" type="Node2D" unique_id=1064216575 groups=["forest_run"]]
 script = ExtResource("1_o5qli")
 start_room = ExtResource("2_85g3d")
@@ -56,16 +59,21 @@ text = "Defeat the Dark Knight"
 unique_name_in_owner = true
 visible = false
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
+anchor_bottom = 1.0
 offset_left = -84.0
 offset_right = 84.0
-offset_top = 38.0
+offset_top = -41.0
+offset_bottom = -10.0
 mouse_filter = 2
 
 [node name="BossName" type="Label" parent="BossOverlay/BossHUD"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.04, 0.07, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 12
 
 [node name="BossHealth" type="ProgressBar" parent="BossOverlay/BossHUD"]
@@ -74,4 +82,5 @@ custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 show_percentage = false
+theme_override_styles/background = SubResource("BossMeterTrack")
 theme_override_styles/fill = SubResource("BossMeter")

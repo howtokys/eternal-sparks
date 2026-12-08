@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"looting"
 buff_name = "Looting"
-description = "Improves potion drops and unlocks weapon drops from crates."
+description = "Crates drop more potions and can drop a Long Katana."
 max_level = 3
 buff_icon = ExtResource("icon")

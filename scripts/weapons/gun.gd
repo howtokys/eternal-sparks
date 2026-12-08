@@ -151,7 +151,7 @@ func _process(delta: float) -> void:
 	if trigger_held and data != null:
 		if data.kind == WeaponData.WeaponKind.MELEE:
 			shoot()
-		elif data.fire_mode == WeaponData.FireMode.BEAM:
+		elif data.fire_mode == WeaponData.FireMode.AUTO:
 			shoot()
 
 func _physics_process(_delta: float) -> void:
@@ -224,7 +224,7 @@ func trigger_pressed(aim_position: Vector2) -> void:
 
 	if data.kind == WeaponData.WeaponKind.MELEE:
 		shoot(aim_position)
-	elif data.fire_mode == WeaponData.FireMode.SEMI:
+	elif data.fire_mode in [WeaponData.FireMode.SEMI, WeaponData.FireMode.AUTO]:
 		shoot(aim_position)
 	elif data.fire_mode == WeaponData.FireMode.BURST:
 		if burst_shots_left == 0 and burst_cooldown_remaining <= 0.0:
@@ -305,6 +305,7 @@ func _fire_ranged_shot(bypass_cooldown: bool, aim_position := Vector2.INF) -> bo
 		new_bullet.bounces_left = player.buff_manager.get_buff_level(&"ricochet")
 		if deadly > 0 and randf() < 0.1 * deadly:
 			new_bullet.damage *= 2
+			new_bullet.critical = true
 		new_bullet.target_position = direction
 		new_bullet.rotation = direction.angle()
 		new_bullet.position = muzzle

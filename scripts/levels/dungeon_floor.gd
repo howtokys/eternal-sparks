@@ -11,4 +11,5 @@ enum Tiles { FOREST, ICE, MIXED }
 @export var enemies: Array[PackedScene] = []
 @export var boss: PackedScene
 @export var shop_weapon: ShopItemData
+@export var shop_pacts: Array[ShopItemData] = []
 @export var gold_reward := false

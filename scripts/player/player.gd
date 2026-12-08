@@ -13,6 +13,8 @@ const MINIMUM_MANA := 50
 const LEGACY_BASE_MANA := 200.0
 const MANA_REGEN_DELAY := 0.75
 const CLOSE_STRIKE_COOLDOWN := 0.55
+const METEOR_KILL_ACCELERATION := 3.0
+const CLOSE_STRIKE_RANGE := 26.0
 const ATTACK_SWEEP := preload("res://scripts/effects/attack_sweep.gd")
 
 const SPEED = 175.0
@@ -41,8 +43,6 @@ var current_mana: float
 const IMPACT := preload("res://scripts/Buffs/buff_impact.gd")
 const METEOR_PERIOD := 30.0
 var meteor_remaining := METEOR_PERIOD
-var meteor_kills := 0
-var life_progress := 0.0
 var mana_regen_delay: float = 0.0
 var weapon_slots: Array[WeaponData] = []
 var active_weapon_slot: int = 0
@@ -144,8 +144,6 @@ func capture_run_state() -> Dictionary:
 		"active_weapon_slot": active_weapon_slot,
 		"health": health_component.current_health,
 		"meteor_remaining": meteor_remaining,
-		"meteor_kills": meteor_kills,
-		"life_progress": life_progress,
 		"shield": current_shield,
 		"mana": current_mana,
 		"base_max_mana": base_max_mana,
@@ -185,8 +183,6 @@ func _restore_run_state(state: Dictionary) -> void:
 	mana_sacrifice = clampi(roundi(GlobalData.read_number(state, "mana_sacrifice", 0) * mana_scale), 0, maxi(0, floori(base_max_mana - MINIMUM_MANA)))
 	buff_manager.restore_run_buffs(state.get("buffs", []))
 	meteor_remaining = clampf(GlobalData.read_number(state, "meteor_remaining", METEOR_PERIOD), 0, METEOR_PERIOD)
-	meteor_kills = clampi(int(GlobalData.read_number(state, "meteor_kills", 0)), 0, 4)
-	life_progress = clampf(GlobalData.read_number(state, "life_progress", 0), 0, 1)
 	_update_effective_stats(false)
 
 	# Legacy checkpoints may contain an out-of-range health value. Continue spawns a living player.
@@ -277,13 +273,29 @@ func _close_strike(aim: Vector2) -> void:
 	weapon_switch_lockout = maxf(weapon_switch_lockout, 0.20)
 	Audio.play_sfx(preload("res://sounds/weapons/swing_katana.wav"), -8.0)
 	ATTACK_SWEEP.spawn(get_tree().current_scene, center, direction, &"slash", Color("#e5e1c9"), 25.0, 1.5)
+	if buff_manager.get_buff_level(&"reflect") > 0:
+		_reflect_close_projectiles(center, direction)
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as DungeonEnemy
 		if enemy == null:
 			continue
 		var offset := enemy.global_position - center
-		if offset.length_squared() <= 26.0 * 26.0 and offset.normalized().dot(direction) >= -0.10 and enemy.has_clear_path(center):
+		if offset.length_squared() <= CLOSE_STRIKE_RANGE * CLOSE_STRIKE_RANGE and offset.normalized().dot(direction) >= -0.10 and enemy.has_clear_path(center):
 			enemy.receive_weapon_hit(2, "", center, 95.0)
+
+func _reflect_close_projectiles(center: Vector2, direction: Vector2) -> void:
+	var circle := CircleShape2D.new()
+	circle.radius = CLOSE_STRIKE_RANGE
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform.origin = center
+	query.collision_mask = 8 # Hostile projectiles.
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	for hit in get_world_2d().direct_space_state.intersect_shape(query):
+		var shot := hit.collider as Bullet
+		if shot != null and center.direction_to(shot.global_position).dot(direction) >= -0.10:
+			shot.reflect_projectile()
 
 
 func _input(event: InputEvent) -> void:
@@ -301,6 +313,13 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("weapon_slot_2"):
 		switch_weapon(1)
 		return
+
+func set_starting_weapon(weapon: WeaponData) -> void:
+	weapon_slots[0] = weapon
+	active_weapon_slot = 0
+	gun.cancel_attack()
+	gun.set_weapon_data(weapon)
+	weapon_slots_changed.emit()
 
 func equip_weapon(new_data: WeaponData, drop_position := Vector2.INF) -> void:
 	if new_data == null:
@@ -371,22 +390,24 @@ func take_damage(amount: int) -> void:
 		var spikes := buff_manager.get_buff_level(&"spike_guard") > 0
 		spawn_impact(IMPACT.Shape.SPIKES if spikes else IMPACT.Shape.WAVE, global_position, wave * (3 if spikes else 2))
 
+func heal_life_on_clear() -> void:
+	if health_component.current_health > 0 and buff_manager.get_buff_level(&"life") > 0:
+		health_component.heal(1)
+
 func tick_run_buffs(delta: float) -> void:
-	var life := buff_manager.get_buff_level(&"life")
-	if life > 0 and health_component.current_health < health_component.max_health:
-		life_progress += delta * life / 10.0
-		if life_progress >= 1:
-			health_component.heal(floori(life_progress))
-			life_progress = fmod(life_progress, 1.0)
-	if buff_manager.get_buff_level(&"meteor") > 0:
-		meteor_remaining -= delta
-		if meteor_remaining <= 0:
-			meteor_remaining = METEOR_PERIOD
-			meteor_kills = 0
-			var boss := active_boss()
-			var at := boss.global_position if boss != null else meteor_target()
-			spawn_impact(IMPACT.Shape.METEOR, at, 12, boss)
-			GlobalData.request_save()
+	if buff_manager.get_buff_level(&"meteor") == 0:
+		return
+	var room := get_tree().current_scene
+	if room != null and room.is_in_group("forest_run") and not room.has_active_encounter():
+		return
+	meteor_remaining -= delta
+	if meteor_remaining > 0:
+		return
+	meteor_remaining = METEOR_PERIOD
+	var boss := active_boss()
+	var at := boss.global_position if boss != null else meteor_target()
+	spawn_impact(IMPACT.Shape.METEOR, at, 12, boss)
+	GlobalData.request_save()
 
 func active_boss() -> Node2D:
 	for boss in get_tree().get_nodes_in_group("boss"):
@@ -398,7 +419,18 @@ func active_boss() -> Node2D:
 
 func meteor_target() -> Vector2:
 	var view := get_viewport_rect()
-	return get_canvas_transform().affine_inverse() * (view.position + Vector2(randf(), randf()) * view.size)
+	var canvas := get_canvas_transform()
+	var closest := INF
+	var target := canvas.affine_inverse() * view.get_center()
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as DungeonEnemy
+		if enemy == null or not enemy.encounter_active or enemy.defeated or not view.has_point(canvas * enemy.global_position):
+			continue
+		var distance := global_position.distance_squared_to(enemy.global_position)
+		if distance < closest:
+			closest = distance
+			target = enemy.global_position
+	return target
 
 func spawn_impact(shape: int, at: Vector2, power: int, boss: Node2D = null) -> void:
 	var impact := IMPACT.new()
@@ -410,10 +442,7 @@ func spawn_impact(shape: int, at: Vector2, power: int, boss: Node2D = null) -> v
 
 func _on_enemy_defeated() -> void:
 	if buff_manager.get_buff_level(&"meteor") > 0:
-		meteor_kills += 1
-		if meteor_kills == 5:
-			meteor_kills = 0
-			meteor_remaining = METEOR_PERIOD
+		meteor_remaining = maxf(0.0, meteor_remaining - METEOR_KILL_ACCELERATION)
 		GlobalData.request_save()
 	var room := get_tree().current_scene
 	if room == null or room.is_in_group("forest_run") or GlobalData.clear_rewards.has(room.scene_file_path):
@@ -422,6 +451,7 @@ func _on_enemy_defeated() -> void:
 		if room.is_ancestor_of(enemy) and not enemy.is_queued_for_deletion():
 			return
 	GlobalData.clear_rewards[room.scene_file_path] = "pending"
+	heal_life_on_clear()
 	_offer_pending_reward()
 
 func _offer_pending_reward() -> void:
@@ -576,9 +606,7 @@ func _on_buff_upgraded(_buff: BuffData, _level: int) -> void:
 
 
 func _on_buffs_cleared() -> void:
-	life_progress = 0
 	meteor_remaining = METEOR_PERIOD
-	meteor_kills = 0
 	_update_effective_stats()
 
 

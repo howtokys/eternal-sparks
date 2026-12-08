@@ -4,6 +4,7 @@
 [ext_resource type="SpriteFrames" path="res://sprites/player/knight_0_frames.tres" id="1_8b3gr"]
 [ext_resource type="Shader" uid="uid://ea2nhax00dy6" path="res://Shaders/smooth_pixels.gdshader" id="2_7r1i8"]
 [ext_resource type="Script" uid="uid://dtt3vu8ona3nt" path="res://scripts/player/player_animation.gd" id="2_anim"]
+[ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="camera"]
 [ext_resource type="Script" uid="uid://deyfps0gdfuso" path="res://scripts/combat/hurt_box.gd" id="4_qr83c"]
 [ext_resource type="PackedScene" uid="uid://dtpx4cociiagf" path="res://scenes/combat/gun.tscn" id="6_70d11"]
 [ext_resource type="Script" uid="uid://hap3v5dcihvt" path="res://scripts/combat/health_component.gd" id="6_cw2d6"]
@@ -53,8 +54,10 @@ position = Vector2(7, 4)
 data = ExtResource("7_bruh7")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1614490843]
-zoom = Vector2(1.505, 1.505)
+zoom = Vector2(1.375, 1.375)
+process_callback = 0
 position_smoothing_enabled = true
+script = ExtResource("camera")
 
 [node name="HealthComponent" type="Node2D" parent="." unique_id=1253734305]
 script = ExtResource("6_cw2d6")

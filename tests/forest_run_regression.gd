@@ -129,13 +129,18 @@ func run() -> void:
 	var gates := first.get_children().filter(func(n): return n.is_in_group("gate"))
 	var foes := first.get_children().filter(func(n): return n.is_in_group("enemy"))
 	check(gates.all(func(g): return g.is_closed) and foes.any(func(e): return e.visible) and foes.any(func(e): return not e.visible), "entry locks gates and enables only wave one")
+	unit.buff_manager.add_buff(load("res://scripts/Buffs/life.tres"))
+	unit.health_component.take_damage(2)
+	var injured_health: int = unit.health_component.current_health
 	for e in foes.filter(func(foe): return foe.visible):
 		e.take_damage(999)
 	check(foes.back().visible, "last enemy of wave one starts wave two")
+	check(unit.health_component.current_health == injured_health, "Life waits until all waves are cleared")
 	for e in foes:
 		if not e.defeated:
 			e.take_damage(999)
 	check(gates.all(func(g): return not g.is_closed), "clearing wave two opens the gates")
+	check(unit.health_component.current_health == injured_health + 1, "Life heals once after the whole room is cleared")
 	await process_frame
 	await process_frame
 	var chest := first.get_node_or_null("Chest") as Node2D
@@ -164,6 +169,8 @@ func run() -> void:
 		await interact()
 		check(paused and is_instance_valid(floor.shop_menu) and floor.shop_menu.visible, "trader opens the existing shop panel")
 		if is_instance_valid(floor.shop_menu):
+			check(floor.shop_menu.mysterious_tab.visible and floor.shop_menu.pacts.map(func(offer): return offer.buff.buff_id)
+				== [&"movement_surge", &"arcane_pact"], "Forest Trader offers Movement Surge and Arcane Pact")
 			unit.health_component.take_damage(2)
 			state.add_money(75)
 			var before_balance: int = state.money
@@ -265,18 +272,28 @@ func run() -> void:
 		check((number != 1) == ice and (number != 2) == forest, "floor %d applies its configured tilesets" % number)
 		check(floor.config.enemy_counts.size() == (3 if number == 1 else 4)
 			and floor.encounters.has(&"branch") == (number != 3), "floor %d has its configured combat route" % number)
+		var pacts: Array = [[&"movement_surge", &"arcane_pact"], [&"iron_bargain", &"spike_guard"], [&"meteor"]][number - 1]
+		check(floor.config.shop_pacts.map(func(offer): return offer.buff.buff_id) == pacts,
+			"floor %d defines its campaign pacts" % number)
 		if number > 1:
 			check(audit_route(floor), "floor %d has a collision-free route to the boss" % number)
+		if number == 3:
+			unit.buff_manager.add_buff(load("res://scripts/Buffs/meteor.tres"))
+			unit.tick_run_buffs(15)
+			check(unit.meteor_remaining == unit.METEOR_PERIOD, "campaign Meteor waits for an active fight")
 
 		await move_player(unit, floor.boss_arena.global_position + Vector2(115, 120))
 		var boss: CharacterBody2D = floor.floor_boss
 		var bar := floor.get_node("%BossHealth") as ProgressBar
 		check(bar.is_visible_in_tree() and boss.visible and boss.boss_name == expected_name,
 			"floor %d activates %s and its health bar" % [number, expected_name])
+		if number == 3:
+			var previous: float = unit.meteor_remaining
+			unit.tick_run_buffs(1)
+			check(is_equal_approx(unit.meteor_remaining, previous - 1.0), "campaign Meteor charges during a boss fight")
 		boss.take_damage(3)
 		check(bar.value == boss.health_component.current_health, "boss bar updates from damage")
 		unit.health_component.current_health = 3
-		unit.life_progress = 0.0
 		unit._set_mana(10.0, unit.max_mana)
 		unit._set_shield(1, unit.max_shield)
 		var pre_boss: Dictionary = floor.floor_stats()
@@ -301,6 +318,7 @@ func run() -> void:
 			for i in range(3):
 				await process_frame
 			var coins: int = state.money
+			var health_at_descent: int = unit.health_component.current_health
 			var summary: Control = floor.floor_summary
 			if not is_instance_valid(summary):
 				check(false, "floor clear opens the summary")
@@ -342,7 +360,7 @@ func run() -> void:
 			await scene_changed
 			floor = current_scene as Node2D
 			unit = state.player as CharacterBody2D
-			check(floor.floor_number == number + 1 and unit.health_component.current_health == 3
+			check(floor.floor_number == number + 1 and unit.health_component.current_health == health_at_descent
 				and unit.current_shield == unit.max_shield and unit.current_mana == unit.max_mana
 				and unit.weapon_slots[1].id == "shotgun" and unit.buff_manager.capture_run_buffs() == buffs
 				and state.money == coins and state.is_shop_stock_sold(&"forest.1.shotgun"),
