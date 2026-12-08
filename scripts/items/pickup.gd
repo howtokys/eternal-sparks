@@ -2,7 +2,7 @@ extends Area2D
 
 const PICKUP_RADIUS := 8.0
 @export var attract_radius := 40.0
-@export var attract_speed := 120.0
+@export var attract_speed := 320.0
 
 var _data: ItemData
 @export var data: ItemData:
@@ -46,6 +46,9 @@ func _physics_process(delta: float) -> void:
 	if player == null or not player.can_restore_stat(_potion_stat(player), data.restore_amount):
 		attracted = false
 		return
+	if player == player_in_range:
+		use_item(player)
+		return
 	var target := player.global_position
 	if not attracted and global_position.distance_squared_to(target) > attract_radius * attract_radius:
 		return
@@ -58,9 +61,13 @@ func _potion_stat(body: Node2D) -> int:
 	return body.Stat.HEALTH if data.item_type == ItemData.Type.HEALTH_POTION else body.Stat.MANA
 
 func _on_body_entered(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		player_in_range = body
-		prompt.visible = data != null and not _is_potion()
+	if not body.is_in_group("player"):
+		return
+	player_in_range = body
+	if _is_potion():
+		use_item(body)
+	else:
+		prompt.visible = data != null
 			
 func _on_body_exited(body: Node2D) -> void:
 	if body == player_in_range:

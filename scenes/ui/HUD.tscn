@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="5_minimap"]
 [ext_resource type="Texture2D" path="res://sprites/hud/icons/hud_icons.svg" id="hud_icons"]
+[ext_resource type="Texture2D" path="res://sprites/hud/icons/gem.png" id="gem"]
 
 [ext_resource type="Texture2D" path="res://sprites/ui/frames/vitals_frame.svg" id="frame_art"]
 
@@ -318,11 +319,16 @@ texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoinRow" type="HBoxContainer" parent="Loadout"]
+[node name="Currency" type="VBoxContainer" parent="Loadout"]
+mouse_filter = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="CoinRow" type="HBoxContainer" parent="Loadout/Currency"]
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="CoinIcon" type="TextureRect" parent="Loadout/CoinRow"]
+[node name="CoinIcon" type="TextureRect" parent="Loadout/Currency/CoinRow"]
 mouse_filter = 2
 texture_filter = 1
 custom_minimum_size = Vector2(16, 16)
@@ -330,13 +336,34 @@ texture = SubResource("coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoinCount" type="Label" parent="Loadout/CoinRow"]
+[node name="CoinCount" type="Label" parent="Loadout/Currency/CoinRow"]
 mouse_filter = 2
 unique_name_in_owner = true
 theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(1, 0.84, 0.43, 1)
+text = "0"
+
+[node name="GemRow" type="HBoxContainer" parent="Loadout/Currency"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="GemIcon" type="TextureRect" parent="Loadout/Currency/GemRow"]
+mouse_filter = 2
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemCount" type="Label" parent="Loadout/Currency/GemRow"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
 text = "0"
 
 [node name="BuffList" type="GridContainer" parent="StatusRow"]

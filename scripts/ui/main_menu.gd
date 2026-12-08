@@ -13,6 +13,7 @@ const LEGACY_SAVE_ROOM := "res://scenes/levels/World.tscn"
 @onready var settings_menu = %SettingsMenu
 @onready var actions: VBoxContainer = %Actions
 @onready var title: Label = %Title
+@onready var gem_count: Label = %GemCount
 @onready var hover_sound: AudioStreamPlayer = $HoverSound
 @onready var click_sound: AudioStreamPlayer = $ClickSound
 
@@ -20,6 +21,8 @@ var is_processing_input := false
 
 func _ready() -> void:
 	Audio.play_music(BGM)
+	PlayerProfile.changed.connect(_update_gem_count)
+	_update_gem_count()
 	start_button.pressed.connect(_on_start_pressed)
 	continue_button.pressed.connect(_on_continue_pressed)
 	wardrobe_button.pressed.connect(_on_wardrobe_pressed)
@@ -43,6 +46,9 @@ func _ready() -> void:
 		button.mouse_entered.connect(_play_hover)
 	settings_menu.back_button.mouse_entered.connect(_play_hover)
 	start_button.grab_focus.call_deferred()
+
+func _update_gem_count() -> void:
+	gem_count.text = "Gems  %d" % PlayerProfile.gems
 
 func _input(event: InputEvent) -> void:
 	if wardrobe_menu.visible and event.is_action_pressed(&"ui_cancel"):

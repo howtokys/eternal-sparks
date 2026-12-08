@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://ijs1r3o16jdc" path="res://main_menu_background.jpg" id="art"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_hover.wav" id="hover"]
 [ext_resource type="AudioStream" path="res://sounds/ui/portal_confirm.wav" id="click"]
+[ext_resource type="Texture2D" path="res://sprites/hud/icons/gem.png" id="gem"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 12.0
@@ -173,6 +174,32 @@ texture_filter = 2
 texture = ExtResource("art")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="GemBalance" type="PanelContainer" parent="ArtworkBounds/Artwork"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 24.0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="ArtworkBounds/Artwork/GemBalance"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="GemIcon" type="TextureRect" parent="ArtworkBounds/Artwork/GemBalance/Row"]
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemCount" type="Label" parent="ArtworkBounds/Artwork/GemBalance/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.93, 1, 1)
+text = "Gems  0"
 
 [node name="Title" type="Label" parent="ArtworkBounds/Artwork"]
 unique_name_in_owner = true

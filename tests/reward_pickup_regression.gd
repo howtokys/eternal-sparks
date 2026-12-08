@@ -99,6 +99,21 @@ func run() -> void:
 
 	var encounter = room.encounters[&"combat_1"]
 	room._enter_encounter(player, &"combat_1")
+	player.health_component.take_damage(1)
+	player._set_mana(player.max_mana - 10.0, player.max_mana)
+	player.mana_regen_delay = 3.0
+	var behind_player := player.global_position - Vector2(24, 0)
+	var combat_health := spawn_potion(room, "health_potion_normal.tres", behind_player)
+	var combat_mana := spawn_potion(room, "mana_potion_normal.tres", behind_player)
+	var before_move := player.global_position
+	Input.action_press(&"move_right")
+	await settle()
+	Input.action_release(&"move_right")
+	check(player.global_position.x - before_move.x > 28.0 and room.has_active_encounter()
+		and not is_instance_valid(combat_health) and not is_instance_valid(combat_mana)
+		and player.health_component.current_health == player.health_component.max_health
+		and is_equal_approx(player.current_mana, player.max_mana),
+		"health and mana potions catch a running player while an encounter is active")
 	for enemy in encounter.enemies:
 		enemy.take_damage(999)
 	await settle()

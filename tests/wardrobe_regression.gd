@@ -63,6 +63,8 @@ func run() -> void:
 	var rollback: String = FileAccess.get_file_as_string(state.save_path)
 	await clear_room(state.player, &"combat_1")
 	check(profile.gems == 1, "the first combat room immediately banks one gem")
+	var hud := current_scene.find_child("HUD", true, false)
+	check(hud.gem_count.text == "1", "the gameplay HUD updates as soon as a gem is banked")
 	profile.load_profile()
 	check(profile.gems == 1, "the gem is on disk before the run is restarted")
 	await clear_room(state.player, &"combat_2")
@@ -101,6 +103,7 @@ func run() -> void:
 		"the same milestone can pay again in a different run")
 
 	var menu := current_scene
+	check(menu.gem_count.text == "Gems  15", "the main menu shows the saved gem balance")
 	menu.wardrobe_button.pressed.emit()
 	var wardrobe = menu.wardrobe_menu
 	check(wardrobe.visible and not menu.actions.visible

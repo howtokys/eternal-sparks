@@ -11,6 +11,7 @@ extends Control
 @onready var weapon_slot_1: PanelContainer = %WeaponSlot1
 @onready var weapon_slot_2: PanelContainer = %WeaponSlot2
 @onready var coin_count: Label = %CoinCount
+@onready var gem_count: Label = %GemCount
 @onready var buff_list: GridContainer = %BuffList
 
 var player: DungeonPlayer
@@ -24,6 +25,8 @@ func _ready() -> void:
 		pulse.tween_property(warning, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
 	GlobalData.money_changed.connect(_update_coin_count)
 	_update_coin_count(GlobalData.money)
+	PlayerProfile.changed.connect(_update_gem_count)
+	_update_gem_count()
 	# Find the player in the scene
 	player = get_tree().get_first_node_in_group("player") as DungeonPlayer
 
@@ -32,6 +35,10 @@ func _ready() -> void:
 
 func _update_coin_count(new_balance: int) -> void:
 	coin_count.text = str(new_balance)
+
+func _update_gem_count() -> void:
+	gem_count.text = str(PlayerProfile.gems)
+	gem_count.accessibility_name = "%d gems" % PlayerProfile.gems
 
 
 func _process(_delta: float) -> void:

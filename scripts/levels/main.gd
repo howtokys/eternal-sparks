@@ -560,15 +560,6 @@ func fill_unused_exits(room: Node2D) -> void:
 			continue
 		
 		wall.global_position += exit.global_position - marker.global_position
-		# Vertical wall z-index
-		if exit.name == "ExitWest" or exit.name == "ExitEast":
-			wall.z_as_relative = false
-			wall.z_index = room.z_index + 1
-			
-			var bottom_half = wall.get_node_or_null("Wall/TopHalf/BottomHalf")
-			if bottom_half:
-				bottom_half.z_as_relative = false
-				bottom_half.z_index = room.z_index
 		print("Wall placed on ", room.name, " / ", exit.name)
 	
 
