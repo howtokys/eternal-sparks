@@ -65,7 +65,7 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ebtek"]
 size = Vector2(16, 16)
 
-[node name="Spike" type="Area2D" unique_id=1436312715]
+[node name="Spike" type="Area2D" unique_id=1436312715 groups=["reward_hazard"]]
 collision_mask = 3
 script = ExtResource("1_d2mqm")
 

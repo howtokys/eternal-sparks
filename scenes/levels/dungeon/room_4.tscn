@@ -326,3 +326,6 @@ position = Vector2(46, 161)
 
 [node name="7" type="Marker2D" parent="SpawnSpot" unique_id=1315608871]
 position = Vector2(355, 97)
+
+[node name="RewardFallback" type="Marker2D" parent="."]
+position = Vector2(234, 169)

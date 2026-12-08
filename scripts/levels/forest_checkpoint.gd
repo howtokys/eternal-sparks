@@ -6,6 +6,15 @@ const MANA := preload("res://scenes/items/mana_particle.tscn")
 const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
 const ITEM_DIR := "res://resources/loot/Crate_loot"
 
+static func relocate_chest_drop(floor: Node2D, weapon: WeaponData, from: Vector2, to: Vector2) -> void:
+	for node in floor.get_children():
+		if node.scene_file_path == PICKUP.resource_path and not node.is_queued_for_deletion():
+			var item: ItemData = node.data
+			if item != null and item.weapon_data == weapon and node.global_position.is_equal_approx(from):
+				node.global_position = to
+				node.reset_physics_interpolation()
+				return
+
 static func pack_point(point: Vector2) -> Array:
 	return [point.x, point.y]
 

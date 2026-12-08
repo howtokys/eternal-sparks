@@ -10,7 +10,7 @@ shader = ExtResource("2_3drmj")
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fk0ug"]
 size = Vector2(16, 16)
 
-[node name="Speed Buff Title" type="Area2D" unique_id=981664990]
+[node name="Speed Buff Title" type="Area2D" unique_id=981664990 groups=["reward_hazard"]]
 script = ExtResource("1_0a0wc")
 speed_multiplier = 1.3
 duration = 3.0

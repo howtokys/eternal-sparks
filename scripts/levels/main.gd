@@ -23,6 +23,7 @@ const LEVEL_UI := preload("res://scenes/ui/level_ui.tscn")
 const STARTER_PICKER := preload("res://scenes/ui/starter_selection.tscn")
 const LEGACY_STARTER := preload("res://scripts/weapons/data/spear.tres")
 const CHECKPOINT := preload("res://scripts/levels/forest_checkpoint.gd")
+const REWARD_PLACEMENT := preload("res://scripts/levels/reward_placement.gd")
 const FLOOR_SUMMARY := preload("res://scenes/ui/floor_summary.tscn")
 const MAIN_MENU := "res://scenes/ui/Main-Menu.tscn"
 const FLOOR_CONFIGS := [
@@ -99,7 +100,7 @@ func _ready() -> void:
 	setup_room_gates()
 	add_child(LEVEL_UI.instantiate())
 	for state in encounters.values():
-		if state.reward != Reward.STARTER and state.phase >= Phase.CLEARED:
+		if state.phase >= Phase.CLEARED:
 			_offer_reward.call_deferred(state)
 	GlobalData.coins_earned.connect(_on_coins_earned)
 	if encounters[&"boss"].phase == Phase.CLAIMED:
@@ -298,8 +299,8 @@ func _restore_progress(progress: Dictionary) -> void:
 			var point := CHECKPOINT.unpack_point(saved.get("position"))
 			if point.is_finite():
 				state.reward_position = point
-			if state.reward == Reward.STARTER:
-				_add_chest(state, Vector2(168, 116), LOOT.Tier.BROWN, LEGACY_STARTER)
+			elif state.reward == Reward.STARTER:
+				state.reward_position = Vector2(168, 116)
 	var broken: Variant = progress.get("broken_crates", [])
 	if broken is Array:
 		for path in crate_paths:
@@ -605,22 +606,26 @@ func _offer_reward(state: RoomProgress) -> void:
 	if state.phase < Phase.CLEARED or GlobalData.run_finished:
 		return
 	match state.reward:
+		Reward.STARTER:
+			_add_chest(state, LOOT.Tier.BROWN, LEGACY_STARTER)
 		Reward.BLUE_CHEST, Reward.BROWN_CHEST, Reward.GOLD_CHEST:
 			var tier := LOOT.Tier.BROWN
 			if state.reward == Reward.BLUE_CHEST:
 				tier = LOOT.Tier.BLUE
 			elif state.reward == Reward.GOLD_CHEST:
 				tier = LOOT.Tier.GOLD
-			var point := _saved_reward_position(state)
 			var pool: Array = LOOT.POOLS[tier]
 			var reward_rng := RandomNumberGenerator.new()
 			reward_rng.seed = rng.seed ^ (int(state.reward) * 100003)
 			var weapon: WeaponData = pool[reward_rng.randi_range(0, pool.size() - 1)]
-			_add_chest(state, point, tier, weapon)
+			_add_chest(state, tier, weapon)
 		Reward.SHOP:
+			var point := _saved_reward_position(state)
+			if not point.is_finite():
+				return
 			var trader := TRADER.instantiate() as Area2D
 			trader.title = "%s Trader" % config.title
-			trader.position = _saved_reward_position(state)
+			trader.position = point
 			trader.shop_requested.connect(_open_shop.bind(state))
 			state.room.add_child(trader)
 		Reward.BUFF:
@@ -638,7 +643,11 @@ func _offer_reward(state: RoomProgress) -> void:
 			$LevelUI/PauseLayer.add_child(picker)
 	GlobalData.request_save()
 
-func _add_chest(state: RoomProgress, point: Vector2, tier: int, weapon: WeaponData) -> void:
+func _add_chest(state: RoomProgress, tier: int, weapon: WeaponData) -> void:
+	var previous := state.reward_position
+	var point := _saved_reward_position(state)
+	if not point.is_finite():
+		return
 	var chest := CHEST.instantiate() as Node2D
 	chest.position = point
 	chest.loot_tier = tier
@@ -649,37 +658,22 @@ func _add_chest(state: RoomProgress, point: Vector2, tier: int, weapon: WeaponDa
 		chest.closed_texture = GOLD_CHEST
 	chest.opened.connect(_claim_reward.bind(state), CONNECT_ONE_SHOT)
 	state.room.add_child(chest)
-	state.reward_position = point
 	if state.phase == Phase.CLAIMED:
 		chest.restore_open()
+		if previous.is_finite() and not previous.is_equal_approx(point):
+			CHECKPOINT.relocate_chest_drop(self, weapon, state.room.to_global(previous) + chest.PICKUP_OFFSET,
+				chest.global_position + chest.PICKUP_OFFSET)
 
 func _saved_reward_position(state: RoomProgress) -> Vector2:
-	if not state.reward_position.is_finite():
-		state.reward_position = _reward_position(state.room)
+	var room := state.room
+	var placement := REWARD_PLACEMENT.new(room, get_bounds_rect(room))
+	var saved := room.to_global(state.reward_position) if state.reward_position.is_finite() else Vector2.INF
+	var chosen := placement.choose(saved)
+	if chosen.is_finite():
+		state.reward_position = room.to_local(chosen)
+	else:
+		return Vector2.INF
 	return state.reward_position
-
-func _reward_position(room: Node2D) -> Vector2:
-	var interior := get_bounds_rect(room).grow(-24.0)
-	var center := interior.get_center()
-	var ground: Array[Vector2] = []
-	for layer in room.get_children():
-		if layer is TileMapLayer and layer.name.to_lower() == "floor":
-			for cell in layer.get_used_cells():
-				var point: Vector2 = layer.to_global(layer.map_to_local(cell))
-				if interior.has_point(point):
-					ground.append(point)
-	ground.sort_custom(func(a, b): return center.distance_squared_to(a) < center.distance_squared_to(b))
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(28, 36)
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = shape
-	query.collision_mask = 3
-	var space := get_world_2d().direct_space_state
-	for point in ground:
-		query.transform.origin = point + Vector2(0, 7)
-		if space.intersect_shape(query, 1).is_empty():
-			return room.to_local(point)
-	return room.to_local(center)
 
 func _open_shop(state: RoomProgress) -> void:
 	if get_tree().paused or GlobalData.run_finished:

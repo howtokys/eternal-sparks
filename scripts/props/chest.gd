@@ -13,6 +13,7 @@ signal opened
 const PICKUP = preload("uid://ddfou1e6ljx0n")
 const WEAPON_LOOT := preload("res://scripts/weapons/weapon_loot.gd")
 const CHEST_SPRITE_SIZE := Vector2(48, 48)
+const PICKUP_OFFSET := Vector2(0, 18)
 const LID_ROWS := 26.0
 const OPENING_COLORS := [Color("#ffcb91"), Color("#aff3ff"), Color("#ffe389")]
 
@@ -76,7 +77,7 @@ func _open() -> void:
 	get_tree().current_scene.add_child(pickup)
 
 	pickup.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	pickup.global_position = global_position + Vector2(0, 18)
+	pickup.global_position = global_position + PICKUP_OFFSET
 	pickup.data = reward
 	pickup.reset_physics_interpolation()
 

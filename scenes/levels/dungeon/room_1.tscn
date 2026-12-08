@@ -216,3 +216,6 @@ position = Vector2(384, 120)
 
 [node name="Fireblast Crate" parent="." unique_id=235447015 instance=ExtResource("3_bq48c")]
 position = Vector2(200, 119)
+
+[node name="RewardFallback" type="Marker2D" parent="."]
+position = Vector2(170, 121)

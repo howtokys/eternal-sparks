@@ -124,3 +124,6 @@ position = Vector2(240, 120)
 
 [node name="ExitSouth" type="Marker2D" parent="." unique_id=1774959569]
 position = Vector2(120, 240)
+
+[node name="RewardFallback" type="Marker2D" parent="."]
+position = Vector2(122, 121)

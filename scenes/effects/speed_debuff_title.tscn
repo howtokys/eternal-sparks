@@ -10,7 +10,7 @@ size = Vector2(16, 16)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_70b74"]
 shader = ExtResource("1_d1mmc")
 
-[node name="Speed Debuff Title" type="Area2D" unique_id=1642271954]
+[node name="Speed Debuff Title" type="Area2D" unique_id=1642271954 groups=["reward_hazard"]]
 script = ExtResource("1_u5c4r")
 speed_multiplier = 0.7
 duration = 3.0
