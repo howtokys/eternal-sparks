@@ -18,6 +18,7 @@ const GOLD_CHEST := preload("res://sprites/chests/Golden_Chest.png")
 const LOOT := preload("res://scripts/weapons/weapon_loot.gd")
 const BUFF_PICKER := preload("res://scenes/ui/BuffSelection.tscn")
 const TRADER := preload("res://scenes/shop/forest_trader.tscn")
+const SHOP_ROOM := preload("res://scenes/levels/dungeon/pre_boss_shop.tscn")
 const SHOP := preload("res://scenes/ui/shop_menu.tscn")
 const LEVEL_UI := preload("res://scenes/ui/level_ui.tscn")
 const STARTER_PICKER := preload("res://scenes/ui/starter_selection.tscn")
@@ -58,6 +59,8 @@ var boss_arena: Node2D
 var floor_boss: DungeonBoss
 var encounters: Dictionary[StringName, RoomProgress] = {}
 var shop_menu: Control
+var shop_room: Node2D
+var shop_door: Node2D
 var crate_paths: Array[NodePath]
 var checkpoint_ready := false
 var floor_number: int
@@ -184,9 +187,52 @@ func generate() -> void:
 			spawn_enemies_in_room(branch, config.branch_count, config.enemies)
 			_register_room(&"branch", branch, Reward.BUFF)
 			break
+	_place_shop(previous)
 	for room in rooms:
 		fill_unused_exits(room)
 	_apply_floor_tiles()
+
+func _place_shop(last_combat: Node2D) -> void:
+	var candidate := SHOP_ROOM.instantiate() as Node2D
+	var footprint := _floor_bounds(candidate)
+	var occupied: Array[Rect2] = []
+	for room in rooms:
+		if room != last_combat:
+			occupied.append(_floor_bounds(room))
+	for corridor in approach_corridors.values():
+		occupied.append(_floor_bounds(corridor))
+	# Add the shop after the established route so older seeds keep their room positions.
+	for gate_exit in get_free_exits(last_combat):
+		var entrance := candidate.get_node(get_opposite_exit_name(gate_exit.name)) as Marker2D
+		var origin := gate_exit.global_position - entrance.position
+		var bounds := Rect2(origin + footprint.position, footprint.size)
+		if occupied.any(func(rect: Rect2): return rect.intersects(bounds)):
+			continue
+		var door := spawn_gate_on_exit(last_combat, gate_exit)
+		if door == null:
+			continue
+		candidate.position = to_local(origin)
+		add_child(candidate)
+		shop_room = candidate
+		rooms.append(shop_room)
+		used_exits[gate_exit] = true
+		used_exits[entrance] = true
+		shop_door = door
+		shop_door.name = "ShopDoor"
+		shop_door.set_closed(true)
+		return
+	candidate.free()
+	push_error("Could not attach the pre-boss shop to %s." % last_combat.name)
+
+func _floor_bounds(section: Node2D) -> Rect2:
+	for node in section.get_children():
+		if node is TileMapLayer and node.name.to_lower() == "floor":
+			var layer := node as TileMapLayer
+			var used := layer.get_used_rect()
+			var tile_size := Vector2(layer.tile_set.tile_size)
+			var first := layer.to_global(layer.map_to_local(used.position)) - tile_size * 0.5
+			return Rect2(first, Vector2(used.size) * tile_size)
+	return get_bounds_rect(section)
 
 func _combat_reward(index: int) -> Reward:
 	if index == config.enemy_counts.size() - 1:
@@ -200,7 +246,9 @@ func _combat_reward(index: int) -> Reward:
 func _apply_floor_tiles() -> void:
 	for index in rooms.size():
 		var room := rooms[index]
-		if config.tiles == DungeonFloor.Tiles.ICE or (config.tiles == DungeonFloor.Tiles.MIXED and (index % 2 == 1 or room == boss_arena)):
+		# On mixed floors the shop shares the adjoining room's atlas at the doorway.
+		var theme_index := rooms.find(shop_door.get_parent()) if room == shop_room else index
+		if config.tiles == DungeonFloor.Tiles.ICE or (config.tiles == DungeonFloor.Tiles.MIXED and (theme_index % 2 == 1 or room == boss_arena)):
 			_ice_tiles(room)
 			if approach_corridors.has(room):
 				_ice_tiles(approach_corridors[room])
@@ -302,7 +350,7 @@ func _restore_progress(progress: Dictionary) -> void:
 				continue
 			state.phase = Phase.CLAIMED if saved_phase == Phase.CLAIMED else Phase.CLEARED
 			var point := CHECKPOINT.unpack_point(saved.get("position"))
-			if point.is_finite():
+			if point.is_finite() and state.reward != Reward.SHOP:
 				state.reward_position = point
 			elif state.reward == Reward.STARTER:
 				state.reward_position = Vector2(168, 116)
@@ -429,7 +477,7 @@ func get_free_exits(room: Node2D) -> Array[Node2D]:
 	return result
 	
 
-func spawn_gate_on_exit(room: Node2D, exit: Node2D) -> void:
+func spawn_gate_on_exit(room: Node2D, exit: Node2D) -> Node2D:
 	print("Trying gate on ", room.name, " / ", exit.name)
 	
 	var gate_scene_to_use: PackedScene
@@ -452,11 +500,11 @@ func spawn_gate_on_exit(room: Node2D, exit: Node2D) -> void:
 			marker_name = "Right"
 			is_vertical = true
 		_:
-			return
+			return null
 	
 	if gate_scene_to_use == null:
 		print("Missing gate scene for ", exit.name)
-		return
+		return null
 	
 	var gate = gate_scene_to_use.instantiate()
 	room.add_child(gate)
@@ -465,7 +513,7 @@ func spawn_gate_on_exit(room: Node2D, exit: Node2D) -> void:
 	if marker == null:
 		print("Missing marker: ", marker_name)
 		gate.queue_free()
-		return
+		return null
 	
 	gate.global_position += exit.global_position - marker.global_position
 	
@@ -477,6 +525,7 @@ func spawn_gate_on_exit(room: Node2D, exit: Node2D) -> void:
 		gate.z_index = room.z_index
 	
 	print("Gate placed on ", exit.name)
+	return gate
 
 func fill_unused_exits(room: Node2D) -> void:
 	for exit in get_free_exits(room):
@@ -549,6 +598,8 @@ func setup_room_gates() -> void:
 		if area == null:
 			continue
 		state.gates = state.room.get_children().filter(func(node): return node.is_in_group("gate"))
+		if state.reward == Reward.SHOP and is_instance_valid(shop_door):
+			shop_door.set_closed(state.phase < Phase.CLEARED)
 		state.enemies = state.room.get_children().filter(func(node): return node.is_in_group("enemy"))
 		state.enemy_count = state.enemies.size()
 		if state.phase >= Phase.CLEARED:
@@ -642,14 +693,13 @@ func _offer_reward(state: RoomProgress) -> void:
 			var weapon: WeaponData = pool[reward_rng.randi_range(0, pool.size() - 1)]
 			_add_chest(state, tier, weapon)
 		Reward.SHOP:
-			var point := _saved_reward_position(state)
-			if not point.is_finite():
+			if not is_instance_valid(shop_room) or shop_room.has_node("ForestTrader"):
 				return
 			var trader := TRADER.instantiate() as Area2D
 			trader.title = "%s Trader" % config.title
-			trader.position = point
+			trader.position = shop_room.get_node("TraderSpawn").position
 			trader.shop_requested.connect(_open_shop.bind(state))
-			state.room.add_child(trader)
+			shop_room.add_child(trader)
 		Reward.BUFF:
 			if state.phase == Phase.CLAIMED:
 				return

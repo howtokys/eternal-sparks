@@ -4,9 +4,9 @@ extends StaticBody2D
 @onready var collision: CollisionShape2D = $Collision
 @onready var hurt_box: Area2D = $HurtBox
 
-const PICKUP = preload("uid://ddfou1e6ljx0n")
 const DEBRIS = preload("uid://bm3q8tehrkl51")
 const BREAK_SOUND = preload("res://sounds/world/crate_break.wav")
+const CRATE_LOOT := preload("res://scripts/props/crate_loot.gd")
 
 @export var possible_loot: Array[ItemData] = []
 
@@ -70,24 +70,9 @@ func _break_crate(area: Area2D) -> void:
 	if area is Bullet and is_instance_valid(area):
 		area.queue_free()
 	
-	var player := GlobalData.player as DungeonPlayer
-	var level := player.buff_manager.get_buff_level(&"looting") if is_instance_valid(player) else 0
-	var drop := roll_loot(level)
-	if drop != null:
-		var pickup = PICKUP.instantiate()
-		pickup.visible = false
-
-		get_tree().current_scene.add_child(pickup)
-
-		pickup.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		pickup.global_position = sprite_2d.global_position
-		pickup.reset_physics_interpolation()
-		pickup.data = drop
-
-		await get_tree().process_frame
-		pickup.visible = true
-
+	CRATE_LOOT.drop_at(self, sprite_2d.global_position, possible_loot)
 	GlobalData.drop_money(global_position, 0.03) #3%
+	GlobalData.request_save()
 	await get_tree().create_timer(0.2).timeout
 	queue_free()
 	
@@ -95,13 +80,3 @@ func break_from_impact() -> void:
 	if is_broken:
 		return
 	_break_crate(null)
-
-
-func roll_loot(looting: int) -> ItemData:
-	var candidates: Array[ItemData] = []
-	if looting > 0 and randf() < 0.05 * looting:
-		candidates.append(preload("res://resources/loot/Chest_loot/weapon_long_katana.tres"))
-	for item in possible_loot:
-		if randf() * 100.0 < item.drop_chance_weight * (1.0 + 0.35 * looting):
-			candidates.append(item)
-	return candidates.pick_random() if not candidates.is_empty() else null

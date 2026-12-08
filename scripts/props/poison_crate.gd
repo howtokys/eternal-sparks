@@ -6,6 +6,7 @@ extends StaticBody2D
 
 const GAS_CLOUD = preload("uid://b3p5nwjj5sfyf")
 const BREAK_SOUND = preload("res://sounds/world/poison_crate_break.wav")
+const CRATE_LOOT := preload("res://scripts/props/crate_loot.gd")
 
 var is_broken: bool = false
 
@@ -40,6 +41,8 @@ func _break_crate(area: Area2D) -> void:
 	gas.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	gas.global_position = global_position
 	gas.reset_physics_interpolation()
+	CRATE_LOOT.drop_at(self, sprite_2d.global_position)
+	GlobalData.request_save()
 	
 	await get_tree().process_frame
 	gas.visible = true

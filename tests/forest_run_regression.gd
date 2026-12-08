@@ -55,7 +55,39 @@ func atlases_in_use(floor: Node2D) -> Dictionary:
 				atlases[source.texture.resource_path.get_file()] = true
 	return atlases
 
-func audit_route(floor: Node2D) -> bool:
+func shop_entrance(floor: Node2D) -> Marker2D:
+	for marker in floor.shop_room.get_children():
+		if marker is Marker2D and marker.name.begins_with("Exit") and floor.used_exits.has(marker):
+			return marker
+	return null
+
+func shop_entrance_is_blocked(floor: Node2D, entrance: Marker2D) -> bool:
+	var point := entrance.global_position
+	var to_shop := point.direction_to(floor.shop_room.get_node("TraderSpawn").global_position)
+	var query := PhysicsRayQueryParameters2D.create(point - to_shop * 24.0, point + to_shop * 24.0, 2)
+	return not floor.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+func verify_shop_layout(floor: Node2D, number: int, layout_seed: int) -> void:
+	var shop: Node2D = floor.shop_room
+	var last: Node2D = floor.encounters[StringName("combat_%d" % floor.config.enemy_counts.size())].room
+	check(is_instance_valid(shop) and is_instance_valid(floor.shop_door) and floor.shop_door.get_parent() == last,
+		"floor %d seed %d attaches the shop to the final combat room" % [number, layout_seed])
+	if not is_instance_valid(shop):
+		return
+	var entrance := shop_entrance(floor)
+	var bounds: Rect2 = floor._floor_bounds(shop)
+	var fits := true
+	for section in floor.rooms + floor.approach_corridors.values():
+		if section != shop and section != last and bounds.intersects(floor._floor_bounds(section)):
+			fits = false
+	var shop_atlases := atlases_in_use(shop)
+	check(fits and not shop_atlases.is_empty() and shop_atlases == atlases_in_use(last) and entrance != null,
+		"floor %d seed %d has a themed shop with a clear footprint" % [number, layout_seed])
+	if entrance != null:
+		check(floor.shop_door.is_closed and shop_entrance_is_blocked(floor, entrance),
+			"floor %d seed %d has a physical lock at the shop entrance" % [number, layout_seed])
+
+func audit_route(floor: Node2D, destination := Vector2.INF) -> bool:
 	var tiles := {}
 	for layer in floor.find_children("*", "TileMapLayer", true, false):
 		if layer.name.to_lower() != "floor":
@@ -66,7 +98,7 @@ func audit_route(floor: Node2D) -> bool:
 				tiles[point_key(center + corner)] = true
 	var unit := floor.rooms[0].get_node("Player") as CharacterBody2D
 	var start := point_key(unit.get_node("CollisionShape2D").global_position)
-	var end := point_key(floor.boss_arena.get_node("BossSpawn").global_position)
+	var end := point_key(destination if destination.is_finite() else floor.boss_arena.get_node("BossSpawn").global_position)
 	var pending: Array[Vector2i] = [start]
 	var visited := {start: true}
 	var box := RectangleShape2D.new()
@@ -92,7 +124,7 @@ func audit_route(floor: Node2D) -> bool:
 	return false
 
 func run() -> void:
-	create_timer(35.0).timeout.connect(func():
+	create_timer(55.0).timeout.connect(func():
 		push_error("Forest run regression timed out.")
 		quit(1)
 	)
@@ -117,6 +149,7 @@ func run() -> void:
 			and floor.encounters[&"boss"].room == floor.boss_arena, "seed %s assigns stable progression IDs" % seed_value)
 		headings[Vector2i(signf(direction.x),0) if absf(direction.x) > absf(direction.y) else Vector2i(0, signf(direction.y))] = true
 		check(audit_route(floor), "Seed %s has a continuous collision-free route from entrance to boss" % seed_value)
+		verify_shop_layout(floor, 1, seed_value)
 	check(headings.size() == 4, "tested all four corridor directions")
 	var floor := current_scene as Node2D
 	var unit := state.player as CharacterBody2D
@@ -158,13 +191,21 @@ func run() -> void:
 		check(pickups == before_pickups + 1 and floor.get_children().filter(is_pickup).size() == pickups,
 			"the chest creates exactly one pickup across repeated interactions")
 
-	var shop_room: Node2D = floor.encounters[&"combat_3"].room
-	check(shop_room.get_node_or_null("ForestTrader") == null, "trader stays absent before the encounter clears")
-	await move_player(unit, shop_room.get_node("Area2D/CollisionShape2D").global_position)
-	await clear_encounter(shop_room)
+	var final_combat: Node2D = floor.encounters[&"combat_3"].room
+	var shop_room: Node2D = floor.shop_room
+	check(floor.shop_door.is_closed and shop_room.get_node_or_null("ForestTrader") == null,
+		"the side shop starts closed before the final encounter")
+	await move_player(unit, final_combat.get_node("Area2D/CollisionShape2D").global_position)
+	for enemy in floor.encounters[&"combat_3"].enemies.filter(func(foe): return foe.visible):
+		enemy.take_damage(999)
+	check(floor.shop_door.is_closed, "the shop door stays closed between combat waves")
+	await clear_encounter(final_combat)
 	var trader := shop_room.get_node_or_null("ForestTrader") as Node2D
-	check(trader != null, "third room clear unlocks the Forest Trader")
+	check(trader != null and not floor.shop_door.is_closed, "the last wave unlocks the side room and its trader")
 	if trader != null:
+		await physics_frame
+		check(not shop_entrance_is_blocked(floor, shop_entrance(floor)) and audit_route(floor, trader.global_position),
+			"the opened doorway has a continuous walkable route into the shop")
 		await move_player(unit, trader.global_position + Vector2(0, 8))
 		var before_shop := unit.global_position
 		await interact()
@@ -260,6 +301,8 @@ func run() -> void:
 				break
 		floor.shop_menu.request_back()
 	check(sold_out, "Continue preserves sold-out trader stock")
+	check(not floor.shop_door.is_closed and floor.shop_room.has_node("ForestTrader"),
+		"Continue keeps the shop door unlocked and the trader in the side room")
 
 	var run_rooms := 0
 	var run_enemies := 0
@@ -407,8 +450,70 @@ func run() -> void:
 	await scene_changed
 	check(current_scene.scene_file_path == FOREST and not state.starting_buff_chosen and paused, "Run Again starts a new Forest run with the starter picker")
 	await test_combat_economy(state)
+	await test_clear_shop_checkpoint(state)
+	await test_later_floor_shops(state)
 	DirAccess.remove_absolute(state.save_path)
 	quit(1 if failed else 0)
+
+func test_clear_shop_checkpoint(state: Node) -> void:
+	await process_frame
+	change_scene_to_file(MENU)
+	await scene_changed
+	var legacy := {
+		"scene": FOREST, "forest_seed": 16, "health": 6, "starting_buff_chosen": true,
+		"sold_shop_stock": {"forest.1.shotgun": true},
+		"forest_progress": {"floor": 1, "rooms": {"combat_3": {"phase": 3, "position": [120, 120]}}},
+	}
+	var file := FileAccess.open(state.save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(legacy))
+	file.close()
+	state.start_new_run()
+	current_scene.continue_button.pressed.emit()
+	await scene_changed
+	await physics_frame
+	await process_frame
+	var floor := current_scene as Node2D
+	var unit := state.player as CharacterBody2D
+	var trader := floor.shop_room.get_node_or_null("ForestTrader") as Node2D
+	check(not floor.shop_door.is_closed and not shop_entrance_is_blocked(floor, shop_entrance(floor))
+		and trader != null and floor.encounters[&"combat_3"].enemies.is_empty(),
+		"an old cleared checkpoint opens the side shop without respawning combat")
+	if trader == null:
+		return
+	await move_player(unit, trader.global_position + Vector2(0, 8))
+	await interact()
+	var sold_out := false
+	if is_instance_valid(floor.shop_menu):
+		for button in floor.shop_menu.offers:
+			if floor.shop_menu.offers[button].weapon != null:
+				sold_out = button.disabled and button.text == "Sold out"
+		floor.shop_menu.request_back()
+	check(sold_out, "a sale from before the shop moved stays sold out")
+
+func test_later_floor_shops(state: Node) -> void:
+	for number in [2, 3]:
+		for layout_seed in [1, 2, 5, 6, 11, 16]:
+			await process_frame
+			state.start_new_run()
+			state.starting_buff_chosen = true
+			state.dungeon_floor = number
+			state.forest_seed = layout_seed
+			change_scene_to_file(FOREST)
+			await scene_changed
+			await physics_frame
+			await physics_frame
+			var floor := current_scene as Node2D
+			verify_shop_layout(floor, number, layout_seed)
+			check(audit_route(floor), "floor %d seed %d can reach the boss past the locked shop" % [number, layout_seed])
+			var final: Node2D = floor.encounters[StringName("combat_%d" % floor.config.enemy_counts.size())].room
+			var unit := state.player as CharacterBody2D
+			await move_player(unit, final.get_node("Area2D/CollisionShape2D").global_position)
+			await clear_encounter(final)
+			await physics_frame
+			var trader := floor.shop_room.get_node_or_null("ForestTrader") as Node2D
+			check(trader != null and not floor.shop_door.is_closed
+				and not shop_entrance_is_blocked(floor, shop_entrance(floor)),
+				"floor %d seed %d unlocks a walk-in shop after the last wave" % [number, layout_seed])
 
 func test_combat_economy(state: Node) -> void:
 	var player := state.player as CharacterBody2D

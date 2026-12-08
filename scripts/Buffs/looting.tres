@@ -7,6 +7,6 @@
 script = ExtResource("data")
 buff_id = &"looting"
 buff_name = "Looting"
-description = "Crates drop more potions and can drop a Long Katana."
+description = "Crates drop more potions and gain 1 percentage point of brown-tier weapon chance per level."
 max_level = 3
 buff_icon = ExtResource("icon")

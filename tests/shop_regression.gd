@@ -1147,21 +1147,22 @@ func _test_projectile_buffs() -> void:
 		for projectile in pellets:
 			projectile.queue_free()
 	var crate := room.get_node("Floor/Crate")
-	var baseline := 0
-	var boosted := 0
-	var weapons := 0
-	seed(77)
-	for i in 1000:
-		if crate.roll_loot(0) != null:
-			baseline += 1
-	seed(77)
-	for i in 1000:
-		var item: ItemData = crate.roll_loot(3)
-		if item != null:
-			boosted += 1
+	var loot := load("res://scripts/props/crate_loot.gd")
+	var counts: Array[Vector2i] = []
+	for level in [0, 3]:
+		seed(77)
+		var count := Vector2i.ZERO
+		for i in 5000:
+			var item: ItemData = loot.roll(level, crate.possible_loot)
+			if item == null:
+				continue
 			if item.item_type == ItemData.Type.GUN:
-				weapons += 1
-	check(boosted - weapons > baseline and weapons > 0, "Looting increases potion drops and adds weapon drops")
+				count.x += 1
+			else:
+				count.y += 1
+		counts.append(count)
+	check(counts[0].x > 0 and counts[1].x > counts[0].x and counts[1].y > counts[0].y,
+		"Looting boosts crate weapon odds and the potion fallback")
 	for buff in BuffManager.CLEAR_POOL:
 		if buff.buff_id not in [&"ricochet", &"deadly_strike"]:
 			manager.add_buff(buff)
