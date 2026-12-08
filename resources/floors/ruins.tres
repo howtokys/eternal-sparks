@@ -1,18 +1,18 @@
-[gd_resource type="Resource" script_class="DungeonFloor" format=3]
+[gd_resource type="Resource" script_class="DungeonFloor" format=3 uid="uid://dboh5g7xc4l16"]
 
-[ext_resource type="Script" path="res://scripts/levels/dungeon_floor.gd" id="config"]
-[ext_resource type="PackedScene" path="res://scenes/actors/bosses/zombie_man.tscn" id="boss"]
 [ext_resource type="PackedScene" path="res://scenes/levels/dungeon/zombie_man_arena.tscn" id="arena"]
-[ext_resource type="AudioStream" path="res://sounds/music/frozen_ruins.wav" id="music"]
-[ext_resource type="AudioStream" path="res://sounds/music/zombie_man.wav" id="boss_music"]
-[ext_resource type="Script" path="res://scripts/Shop/shop_item_data.gd" id="offer"]
-[ext_resource type="Resource" path="res://scripts/weapons/data/war_hammer.tres" id="hammer"]
-[ext_resource type="Resource" path="res://scripts/Shop/meteor.tres" id="meteor"]
-[ext_resource type="PackedScene" path="res://scenes/actors/enemies/gun_shark.tscn" id="gun_shark"]
-[ext_resource type="PackedScene" path="res://scenes/actors/enemies/phantom.tscn" id="phantom"]
 [ext_resource type="PackedScene" path="res://scenes/actors/enemies/boar.tscn" id="boar"]
+[ext_resource type="PackedScene" path="res://scenes/actors/bosses/zombie_man.tscn" id="boss"]
+[ext_resource type="AudioStream" uid="uid://cvbal7i2wfr0n" path="res://sounds/music/zombie_man.wav" id="boss_music"]
+[ext_resource type="Script" uid="uid://cvbxyh4k50pg5" path="res://scripts/levels/dungeon_floor.gd" id="config"]
+[ext_resource type="PackedScene" uid="uid://brqcsjo4rg7ls" path="res://scenes/actors/enemies/enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/gun_shark.tscn" id="gun_shark"]
+[ext_resource type="Resource" uid="uid://csshrxe0odk2c" path="res://scripts/weapons/data/war_hammer.tres" id="hammer"]
+[ext_resource type="Resource" uid="uid://ymvnd8sv5iml" path="res://scripts/Shop/meteor.tres" id="meteor"]
+[ext_resource type="AudioStream" uid="uid://cem1sirx2jc1j" path="res://sounds/music/frozen_ruins.wav" id="music"]
+[ext_resource type="Script" uid="uid://nwaswa06nhsq" path="res://scripts/Shop/shop_item_data.gd" id="offer"]
+[ext_resource type="PackedScene" path="res://scenes/actors/enemies/phantom.tscn" id="phantom"]
 [ext_resource type="PackedScene" path="res://scenes/actors/enemies/snow_ape.tscn" id="snow_ape"]
-[ext_resource type="PackedScene" path="res://scenes/actors/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Resource" id="HammerOffer"]
 script = ExtResource("offer")
@@ -25,7 +25,6 @@ script = ExtResource("config")
 title = "Frozen Ruins"
 tiles = 2
 enemy_counts = Array[int]([5, 6, 6, 7])
-branch_count = 0
 opening_enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("phantom"), ExtResource("boar")])
 enemies = Array[PackedScene]([ExtResource("gun_shark"), ExtResource("phantom"), ExtResource("boar"), ExtResource("snow_ape"), ExtResource("enemy")])
 boss = ExtResource("boss")
