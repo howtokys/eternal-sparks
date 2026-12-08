@@ -7,6 +7,6 @@
 script = ExtResource("1")
 buff_id = &"arcane_pact"
 buff_name = "Arcane Pact"
-description = "Regenerate 5 extra mana per second."
-mana_regen_bonus_per_level = 5
+description = "Regenerate 3 extra mana per second."
+mana_regen_bonus_per_level = 3
 buff_icon = ExtResource("2")

@@ -11,6 +11,18 @@ const LASER_BEAM = preload("res://scripts/weapons/laser_beam.gd")
 const HAMMER_SHOCKWAVE = preload("res://scripts/weapons/hammer_shockwave.gd")
 const RECOIL_RECOVERY_SECONDS := 0.1
 
+# Mana is charged per projectile shot, staff cast, or laser damage tick.
+const CAMPAIGN_TUNING := {
+	"pistol": {"mana_cost": 1.25},
+	"shotgun": {"mana_cost": 4.0, "fire_rate": 1.25},
+	"auto_rifle": {"mana_cost": 1.0},
+	"laser_gun": {"mana_cost": 2.0},
+	"ember_staff": {"mana_cost": 1.5, "fire_rate": 3.0},
+	"frost_staff": {"mana_cost": 1.75, "fire_rate": 4.0},
+	"storm_staff": {"mana_cost": 5.0},
+	"spear": {"damage": 3, "windup_duration": 0.16, "recovery_duration": 0.24},
+}
+
 @export var data: WeaponData
 var muzzle_flash: WEAPON_SPARK
 var cooldown_remaining: float = 0.0
@@ -61,6 +73,11 @@ func _on_strike_overlap(area: Area2D) -> void:
 
 func set_weapon_data(value: WeaponData) -> void:
 	data = value
+	if data != null and player.uses_combat_economy and CAMPAIGN_TUNING.has(data.id):
+		# Keep equipped and saved WeaponData resources canonical.
+		data = value.duplicate()
+		for property in CAMPAIGN_TUNING[data.id]:
+			data.set(property, CAMPAIGN_TUNING[data.id][property])
 	_update_weapon_data()
 
 func cancel_attack() -> void:

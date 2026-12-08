@@ -11,7 +11,9 @@ const MINIMUM_HEALTH := 2
 const MINIMUM_SHIELD := 1
 const MINIMUM_MANA := 50
 const LEGACY_BASE_MANA := 200.0
+const LEGACY_BASE_SHIELD := 5
 const MANA_REGEN_DELAY := 0.75
+const CAMPAIGN_MANA_REGEN_DELAY := 0.7
 const CLOSE_STRIKE_COOLDOWN := 0.55
 const METEOR_KILL_ACCELERATION := 3.0
 const CLOSE_STRIKE_RANGE := 26.0
@@ -40,6 +42,8 @@ const WEAPON_ITEM_DATA := {
 
 var current_shield: int
 var current_mana: float
+var uses_combat_economy := false
+var shield_recharge_interval := 0.0
 const IMPACT := preload("res://scripts/Buffs/buff_impact.gd")
 const METEOR_PERIOD := 30.0
 var meteor_remaining := METEOR_PERIOD
@@ -68,6 +72,12 @@ var temp_speed_time_left: float = 0.0
 
 
 func _ready() -> void:
+	if uses_combat_economy:
+		max_shield = 3
+		max_mana = 60.0
+		mana_regen_rate = 4.0
+		shield_recharge_delay = 2.25
+		shield_recharge_interval = 0.9
 	GlobalData.player = self
 	GlobalData.enemy_defeated.connect(_on_enemy_defeated)
 	_offer_pending_reward.call_deferred()
@@ -78,6 +88,8 @@ func _ready() -> void:
 	current_mana = max_mana
 	weapon_slots.append(gun.data)
 	weapon_slots.append(null)
+	if uses_combat_economy:
+		gun.set_weapon_data(weapon_slots[0])
 
 	health_component.died.connect(_on_player_died)
 	
@@ -145,6 +157,7 @@ func capture_run_state() -> Dictionary:
 		"health": health_component.current_health,
 		"meteor_remaining": meteor_remaining,
 		"shield": current_shield,
+		"base_max_shield": base_max_shield,
 		"mana": current_mana,
 		"base_max_mana": base_max_mana,
 		"health_sacrifice": health_sacrifice,
@@ -176,11 +189,14 @@ func _restore_weapons(state: Dictionary) -> void:
 func _restore_run_state(state: Dictionary) -> void:
 	_restore_weapons(state)
 	health_sacrifice = clampi(int(GlobalData.read_number(state, "health_sacrifice", 0)), 0, maxi(0, base_max_health - MINIMUM_HEALTH))
-	shield_sacrifice = clampi(int(GlobalData.read_number(state, "shield_sacrifice", 0)), 0, maxi(0, base_max_shield - MINIMUM_SHIELD))
+	var saved_base_shield := maxi(MINIMUM_SHIELD, int(GlobalData.read_number(state, "base_max_shield", LEGACY_BASE_SHIELD)))
+	var saved_shield_sacrifice := clampi(int(GlobalData.read_number(state, "shield_sacrifice", 0)), 0, saved_base_shield - MINIMUM_SHIELD)
+	shield_sacrifice = clampi(roundi(float(saved_shield_sacrifice) * base_max_shield / saved_base_shield), 0, base_max_shield - MINIMUM_SHIELD)
 	# Old checkpoints used a 200-mana base and stored only the remaining mana and sacrifice.
 	var saved_base_mana := maxf(1.0, GlobalData.read_number(state, "base_max_mana", LEGACY_BASE_MANA))
 	var mana_scale := maxf(1.0, base_max_mana) / saved_base_mana
-	mana_sacrifice = clampi(roundi(GlobalData.read_number(state, "mana_sacrifice", 0) * mana_scale), 0, maxi(0, floori(base_max_mana - MINIMUM_MANA)))
+	var saved_mana_sacrifice := clampf(GlobalData.read_number(state, "mana_sacrifice", 0), 0, saved_base_mana - 1)
+	mana_sacrifice = clampi(roundi(saved_mana_sacrifice * mana_scale), 0, maxi(0, floori(base_max_mana - minimum_mana())))
 	buff_manager.restore_run_buffs(state.get("buffs", []))
 	meteor_remaining = clampf(GlobalData.read_number(state, "meteor_remaining", METEOR_PERIOD), 0, METEOR_PERIOD)
 	_update_effective_stats(false)
@@ -188,13 +204,16 @@ func _restore_run_state(state: Dictionary) -> void:
 	# Legacy checkpoints may contain an out-of-range health value. Continue spawns a living player.
 	health_component.current_health = clampi(
 		int(GlobalData.read_number(state, "health", health_component.max_health)), 1, health_component.max_health)
-	_set_shield(int(GlobalData.read_number(state, "shield", max_shield)), max_shield)
-	_set_mana(GlobalData.read_number(state, "mana", max_mana / mana_scale) * mana_scale, max_mana)
-	mana_regen_delay = clampf(GlobalData.read_number(state, "mana_regen_delay", 0), 0.0, MANA_REGEN_DELAY)
+	var saved_shield_cap := saved_base_shield - saved_shield_sacrifice + buff_manager.get_shield_bonus()
+	var saved_shield := GlobalData.read_number(state, "shield", saved_shield_cap)
+	_set_shield(roundi(saved_shield * max_shield / saved_shield_cap), max_shield)
+	var saved_mana_cap := saved_base_mana - saved_mana_sacrifice
+	_set_mana(GlobalData.read_number(state, "mana", saved_mana_cap) * max_mana / saved_mana_cap, max_mana)
+	mana_regen_delay = clampf(GlobalData.read_number(state, "mana_regen_delay", 0), 0.0, _mana_recovery_wait())
 	var recharge := clampf(GlobalData.read_number(state, "shield_recharge_remaining", 0), 0.0, shield_recharge_delay)
-	if recharge > 0:
+	if recharge > 0 and current_shield < max_shield:
 		shield_timer.start(recharge)
-	elif current_shield < max_shield and not state.has("shield_recharge_remaining"):
+	elif current_shield < max_shield and (uses_combat_economy or not state.has("shield_recharge_remaining")):
 		# Saves without timer data should still recover a partially depleted shield.
 		shield_timer.start(shield_recharge_delay)
 
@@ -373,7 +392,7 @@ func take_damage(amount: int) -> void:
 	if amount <= 0:
 		return
 
-	shield_timer.start(shield_recharge_delay / (1.0 + 0.5 * buff_manager.get_buff_level(&"protection")))
+	shield_timer.start(shield_recharge_delay / _shield_recovery_multiplier())
 
 	var absorbed := mini(amount, current_shield)
 	_set_shield(current_shield - absorbed, max_shield)
@@ -481,9 +500,15 @@ func use_mana(cost: float) -> bool:
 	if current_mana >= cost:
 		_set_mana(current_mana - cost, max_mana)
 		if cost > 0.0:
-			mana_regen_delay = MANA_REGEN_DELAY
+			mana_regen_delay = _mana_recovery_wait()
 		return true
 	return false
+
+func _mana_recovery_wait() -> float:
+	return CAMPAIGN_MANA_REGEN_DELAY if uses_combat_economy else MANA_REGEN_DELAY
+
+func minimum_mana() -> int:
+	return 30 if uses_combat_economy else MINIMUM_MANA
 
 func can_restore_stat(stat: Stat, amount: int) -> bool:
 	if amount <= 0 or health_component.current_health <= 0:
@@ -544,7 +569,15 @@ func _set_mana(value: float, maximum: float) -> bool:
 
 
 func _on_shield_recharge_timeout() -> void:
-	_set_shield(max_shield, max_shield)
+	if shield_recharge_interval <= 0.0:
+		_set_shield(max_shield, max_shield)
+		return
+	restore_shield(1)
+	if current_shield < max_shield:
+		shield_timer.start(shield_recharge_interval / _shield_recovery_multiplier())
+
+func _shield_recovery_multiplier() -> float:
+	return 1.0 + 0.5 * buff_manager.get_buff_level(&"protection")
 
 func _on_player_died() -> void:
 	if GlobalData.player == self:
@@ -563,7 +596,7 @@ func can_sacrifice_stat(stat: Stat, amount: int) -> bool:
 		Stat.SHIELD:
 			return base_max_shield - shield_sacrifice - amount >= MINIMUM_SHIELD
 		Stat.MANA:
-			return base_max_mana - mana_sacrifice - amount >= MINIMUM_MANA
+			return base_max_mana - mana_sacrifice - amount >= minimum_mana()
 	return false
 
 
@@ -617,4 +650,4 @@ func _update_effective_stats(adjust_current_shield: bool = true) -> void:
 	applied_shield_bonus = shield_bonus
 	# Keep the existing shield buff capacity adjustment. A sacrifice alone only clamps.
 	_set_shield(current_shield + bonus_change, maxi(MINIMUM_SHIELD, base_max_shield - shield_sacrifice + shield_bonus))
-	_set_mana(current_mana, maxf(MINIMUM_MANA, base_max_mana - mana_sacrifice))
+	_set_mana(current_mana, maxf(minimum_mana(), base_max_mana - mana_sacrifice))

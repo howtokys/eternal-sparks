@@ -83,7 +83,7 @@ func purchase_error(player: DungeonPlayer) -> String:
 		if not player.buff_manager.can_add_buff(buff) or buff.max_level != 1 or sacrifice_amount <= 0:
 			return "Pact unavailable."
 		if not player.can_sacrifice_stat(stat, sacrifice_amount):
-			return "Must keep at least %s." % _minimum_text()
+			return "Must keep at least %s." % _minimum_text(player)
 		return ""
 
 	if kind == Kind.NORMAL_BUFF:
@@ -96,7 +96,7 @@ func purchase_error(player: DungeonPlayer) -> String:
 			if held != null and held.id == weapon.id:
 				return "Already equipped."
 		if is_pact():
-			return "" if player.can_sacrifice_stat(stat, sacrifice_amount) else "Must keep at least %s." % _minimum_text()
+			return "" if player.can_sacrifice_stat(stat, sacrifice_amount) else "Must keep at least %s." % _minimum_text(player)
 	elif restore_amount <= 0:
 		return "Item unavailable."
 	if price() <= 0:
@@ -140,12 +140,12 @@ func _grant_coin_item(player: DungeonPlayer, drop_position: Vector2) -> bool:
 		return player.buff_manager.add_buff(buff)
 	return player.restore_stat(stat, restore_amount)
 
-func _minimum_text() -> String:
+func _minimum_text(player: DungeonPlayer) -> String:
 	match stat:
 		DungeonPlayer.Stat.HEALTH:
 			return "%d max HP" % DungeonPlayer.MINIMUM_HEALTH
 		DungeonPlayer.Stat.SHIELD:
 			return "%d base shield" % DungeonPlayer.MINIMUM_SHIELD
 		DungeonPlayer.Stat.MANA:
-			return "%d max mana" % DungeonPlayer.MINIMUM_MANA
+			return "%d max mana" % player.minimum_mana()
 	return ""

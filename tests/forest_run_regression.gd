@@ -402,5 +402,90 @@ func run() -> void:
 	current_scene.get_node("%Restart").pressed.emit()
 	await scene_changed
 	check(current_scene.scene_file_path == FOREST and not state.starting_buff_chosen and paused, "Run Again starts a new Forest run with the starter picker")
+	await test_combat_economy(state)
 	DirAccess.remove_absolute(state.save_path)
 	quit(1 if failed else 0)
+
+func test_combat_economy(state: Node) -> void:
+	var player := state.player as CharacterBody2D
+	check(player.health_component.max_health == 6 and player.max_shield == 3 and player.max_mana == 60,
+		"new Forest runs start at 6 HP, 3 shield and 60 mana")
+	await process_frame
+	await process_frame
+	paused = false
+	change_scene_to_file(MENU)
+	await scene_changed
+	var legacy := {
+		"scene": FOREST, "forest_seed": 16, "starting_buff_chosen": true,
+		"health": 4, "health_sacrifice": 1, "shield": 2, "shield_sacrifice": 1,
+		"mana": 40, "base_max_mana": 100, "mana_sacrifice": 20,
+		"shield_recharge_remaining": 1.6, "mana_regen_delay": 0.75,
+		"buffs": [{"id": "arcane_pact", "level": 1}, {"id": "protection", "level": 1}],
+	}
+	var file := FileAccess.open(state.save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(legacy))
+	file.close()
+	state.start_new_run()
+	current_scene.continue_button.pressed.emit()
+	await scene_changed
+	player = state.player
+	check(player.health_component.current_health == 4 and player.health_component.max_health == 5
+		and player.current_shield == 1 and player.max_shield == 3
+		and is_equal_approx(player.current_mana, 24.0) and player.max_mana == 48
+		and player.shield_sacrifice == 1 and player.mana_sacrifice == 12
+		and player.buff_manager.get_buff_level(&"arcane_pact") == 1
+		and is_equal_approx(player.shield_timer.time_left, 1.6), "Continue scales legacy pools and keeps pacts, buffs and the recharge timer")
+	await process_frame
+	await process_frame
+	check(state.save_game(), "the migrated checkpoint can be saved")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.save_path))
+	check(saved.base_max_shield == 3 and saved.base_max_mana == 60 and saved.mana_sacrifice == 12,
+		"the next save records the new base caps for future Continue")
+	change_scene_to_file(MENU)
+	await scene_changed
+	state.start_new_run()
+	current_scene.continue_button.pressed.emit()
+	await scene_changed
+	player = state.player
+	check(is_equal_approx(player.current_mana, 24.0) and player.current_shield == 1,
+		"resuming a migrated checkpoint does not scale resources a second time")
+
+	player.buff_manager.clear_buffs()
+	player._set_shield(2, player.max_shield)
+	player.take_damage(2)
+	check(is_equal_approx(player.shield_timer.time_left, 2.25), "damage resets the shield recharge delay")
+	await player.shield_timer.timeout
+	check(player.current_shield == 1 and is_equal_approx(player.shield_timer.time_left, 0.9),
+		"the shield gives back one point after the pause and schedules the next")
+	await player.shield_timer.timeout
+	check(player.current_shield == 2 and player.shield_timer.is_stopped(), "shield recharge stops at the cap")
+
+	player._set_mana(2, player.max_mana)
+	check(player.use_mana(2.0), "an attack can spend the last available mana")
+	player._process(0.69)
+	check(is_zero_approx(player.current_mana) and not player.use_mana(2), "mana is dry during the 0.7 second recovery delay")
+	player._process(0.26)
+	check(is_equal_approx(player.current_mana, 1.0), "mana recovers at four per second after the delay")
+
+	for entry in [["pistol", 1.25], ["shotgun", 4.0], ["auto_rifle", 1.0], ["ember_staff", 1.5], ["laser_gun", 2.0], ["spear", 0.0]]:
+		var weapon = load("res://scripts/weapons/data/%s.tres" % entry[0])
+		player.set_starting_weapon(weapon)
+		player._set_mana(20, player.max_mana)
+		var gun = player.gun
+		gun.cooldown_remaining = 0.0
+		var aim := player.global_position + Vector2(60, 0)
+		if entry[0] == "laser_gun":
+			gun._aim_at(aim)
+			gun.trigger_held = true
+			gun._physics_process(0)
+			gun._physics_process(0)
+		else:
+			gun.trigger_pressed(aim)
+		check(is_equal_approx(player.current_mana, 20.0 - entry[1]) and player.weapon_slots[0] == weapon,
+			"%s charges once per shot, cast or beam damage tick and keeps its saved weapon resource" % entry[0])
+		if entry[0] == "laser_gun":
+			gun.cooldown_remaining = 0.0
+			gun._physics_process(0)
+			check(is_equal_approx(player.current_mana, 16.0), "a subsequent laser tick charges once")
+		if entry[0] == "spear":
+			check(gun.attack_in_progress and gun.data.damage == 3, "Spear is free and hits for three in the campaign")

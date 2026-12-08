@@ -9,4 +9,5 @@ item_name = "Large Mana Potion"
 item_texture = ExtResource("1_052pb")
 drop_chance_weight = 1
 item_type = 1
+restore_amount = 35
 metadata/_custom_type_script = "uid://ktdmx2a22piw"

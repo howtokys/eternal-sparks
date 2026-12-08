@@ -327,7 +327,7 @@ func _run() -> void:
 	click(arcane)
 	await settle()
 	click(shop.confirm_button)
-	check(health.max_health == 5 and health.current_health == 5 and hud.health_bar.max_value == 5 and hud.health_bar.value == 5 and manager.get_mana_regen_bonus() == 5.0, "Arcane Pact improves mana regen and immediately clamps HP and HUD")
+	check(health.max_health == 5 and health.current_health == 5 and hud.health_bar.max_value == 5 and hud.health_bar.value == 5 and manager.get_mana_regen_bonus() == 3.0, "Arcane Pact improves mana regen and immediately clamps HP and HUD")
 	click(iron)
 	await settle()
 	click(shop.confirm_button)
@@ -1233,10 +1233,13 @@ func _test_picker_caps() -> void:
 			and not get_tree().current_scene.has_node("LevelUI/PauseLayer/BuffSelection"), "Continue restores the chosen upgrade without prompting")
 
 func _run_is_fresh(player: DungeonPlayer) -> bool:
+	var campaign := get_tree().current_scene.is_in_group("forest_run")
+	var starting_shield := 3 if campaign else 5
+	var starting_mana := 60 if campaign else 100
 	return GlobalData.money == 0 and not GlobalData.starting_buff_chosen and not GlobalData.is_loading_save \
 		and player.buff_manager.get_active_buffs().is_empty() \
 		and player.health_sacrifice == 0 and player.shield_sacrifice == 0 and player.mana_sacrifice == 0 \
-		and player.health_component.current_health == 6 and player.current_shield == 5 and player.current_mana == 100
+		and player.health_component.current_health == 6 and player.current_shield == starting_shield and player.current_mana == starting_mana
 
 func _test_game_over() -> void:
 	var tree := get_tree()

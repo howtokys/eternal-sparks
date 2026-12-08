@@ -140,6 +140,8 @@ func _enable_checkpoint() -> void:
 
 func generate() -> void:
 	var start := start_room.instantiate() as Node2D
+	var player := start.get_node("Player") as DungeonPlayer
+	player.uses_combat_economy = true
 	add_child(start)
 	rooms.append(start)
 	_register_room(&"entrance", start, Reward.STARTER)
